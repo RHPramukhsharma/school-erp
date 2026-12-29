@@ -126,3 +126,21 @@ test('white label: only a Campus Plus school with branding on gets its own look'
   assert.equal((await s.call('p@x.in', 'PUT', '/school', {levelWord: 'Class', brand: {on: true, color: 'red'}})).status, 400);
   assert.equal((await s.call('p@x.in', 'PUT', '/school', {levelWord: 'Class', brand: {on: true, color: '#000000', logo: 'javascript:alert(1)'}})).status, 400);
 });
+
+test('bus: driver shares location, parents get started and 15-minute alerts once', async () => {
+  const s = await seeded(); const kid = await admitted(s);
+  await s.store.putUser({email: 'drv@x.in', role: 'driver', schoolId: 'SCH1'});
+  const stops = [{name: 'Depot', lat: 12.30, lng: 76.60}, {name: 'Home stop', lat: 12.33, lng: 76.64}];
+  assert.equal((await s.call('p@x.in', 'PUT', '/bus/routes/R4', {name: 'Route 4', bus: 'KA09F4521', driver: 'drv@x.in', stops})).status, 200);
+  await s.call('p@x.in', 'PATCH', `/students/${kid.id}`, {busRoute: 'R4', busStop: 1});
+  assert.equal((await s.call('mom@x.in', 'POST', '/bus/R4/location', {lat: 12.3, lng: 76.6})).status, 403);
+  const far = await s.call('drv@x.in', 'POST', '/bus/R4/location', {lat: 12.30, lng: 76.60});
+  assert.equal(far.status, 200);
+  assert.deepEqual(s.notes.map(n => n.kind), ['bus-started']);
+  await s.call('drv@x.in', 'POST', '/bus/R4/location', {lat: 12.325, lng: 76.635});
+  await s.call('drv@x.in', 'POST', '/bus/R4/location', {lat: 12.328, lng: 76.638});
+  assert.deepEqual(s.notes.map(n => n.kind), ['bus-started', 'bus-15min']);
+  const view = await s.call('mom@x.in', 'GET', '/bus/R4');
+  assert.equal(view.status, 200); assert.equal(view.body.children[0].stop, 'Home stop'); assert.ok(view.body.children[0].eta <= 15);
+  assert.equal((await s.call('kid@x.in', 'GET', '/bus/R4')).status, 403);
+});

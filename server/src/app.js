@@ -3,7 +3,7 @@
 const LEVEL_WORDS = ['Class', 'Standard', 'Grade', 'Year', 'Semester', 'Batch'];
 const STAGES = ['New', 'Called', 'Visited', 'Applied', 'Admitted', 'Closed'];
 const DOC_TYPES = ['Transfer certificate', 'Bonafide certificate', 'Study certificate', 'Character certificate'];
-const ROLES = ['group', 'principal', 'teacher', 'parent', 'student'];
+const ROLES = ['group', 'principal', 'teacher', 'parent', 'student', 'driver'];
 const STAFF = ['group', 'principal'];
 
 class HttpError extends Error {constructor(status, msg) {super(msg); this.status = status;}}
@@ -105,7 +105,7 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
   if (is('POST', 'users')) {
     need(staff);
     const role = str(body.role, 20), uemail = str(body.email, 200).toLowerCase();
-    need(ROLES.includes(role) && role !== 'group', 'Pick principal, teacher, parent or student');
+    need(ROLES.includes(role) && role !== 'group', 'Pick principal, teacher, parent, student or driver');
     need(me.role === 'group' || role !== 'principal', 'Only a group admin can add a principal');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(uemail)) fail(400, 'Enter a valid email');
     const user = {email: uemail, role, schoolId, level: str(body.level, 30), section: str(body.section, 10)};
@@ -148,7 +148,8 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
     const s = await store.get(schoolId, 'STU', parts[1]) || fail(404, 'Student not found');
     if ('apaar' in body) {const a = str(body.apaar, 12); if (a && !/^\d{12}$/.test(a)) fail(400, 'APAAR ID has 12 digits'); s.apaar = a;}
     if ('pen' in body) {const p = str(body.pen, 11); if (p && !/^\d{11}$/.test(p)) fail(400, 'PEN has 11 digits'); s.pen = p;}
-    for (const k of ['name', 'level', 'section', 'parent', 'student']) if (k in body) s[k] = str(body[k], 200);
+    for (const k of ['name', 'level', 'section', 'parent', 'student', 'busRoute']) if (k in body) s[k] = str(body[k], 200);
+    if ('busStop' in body) s.busStop = Math.max(0, Math.round(Number(body.busStop) || 0));
     if ('fee' in body) s.fee = Math.max(0, Math.round(Number(body.fee) || 0));
     await store.put(schoolId, 'STU', s);
     return {status: 200, body: s};
@@ -229,6 +230,49 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
     if (kid && !h.done.includes(kid.id)) h.done.push(kid.id);
     await store.put(schoolId, 'HW', h);
     return {status: 200, body: h};
+  }
+
+  // School bus: staff set routes, the driver's phone posts its position, parents see the bus and get alerts.
+  const busKm = (a, b) => {const r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h));};
+  const busEta = (from, to) => Math.round(busKm(from, to) * 1.3 / 20 * 60); // road factor 1.3, 20 busKm/h city average
+  const busDay = () => new Date(now()).toISOString().slice(0, 10);
+  if (is('PUT', 'bus', 'routes', '*')) {
+    need(staff);
+    const stops = (body.stops || []).slice(0, 60).map(x => ({name: str(x.name, 80), lat: Number(x.lat), lng: Number(x.lng)}));
+    if (!stops.length || stops.some(x => !x.name || !isFinite(x.lat) || !isFinite(x.lng))) fail(400, 'Each stop needs a name, lat and lng');
+    const r = {id: parts[2], name: str(body.name, 80) || parts[2], bus: str(body.bus, 20), driver: str(body.driver, 200).toLowerCase(), stops};
+    await store.put(schoolId, 'ROUTE', r);
+    return {status: 200, body: r};
+  }
+  if (is('POST', 'bus', '*', 'location')) {
+    const r = await store.get(schoolId, 'ROUTE', parts[1]) || fail(404, 'Route not found');
+    need(staff || (me.role === 'driver' && r.driver === me.email), 'Only this route’s driver can share the bus location');
+    const lat = Number(body.lat), lng = Number(body.lng);
+    if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) fail(400, 'Send lat and lng');
+    const live = (await store.get(schoolId, 'BUSLIVE', r.id)) || {id: r.id};
+    const today = busDay(), fresh = live.day !== today;
+    if (fresh) Object.assign(live, {day: today, startedAt: now(), alerted: {}});
+    Object.assign(live, {lat, lng, at: now()});
+    const kids = (await store.list(schoolId, 'STU')).filter(x => x.busRoute === r.id && x.parent);
+    const out = [];
+    if (fresh) kids.forEach(k => out.push({to: k.parent, kind: 'bus-started', student: k.name, route: r.name, bus: r.bus}));
+    for (const k of kids) {
+      const stop = r.stops[k.busStop || 0]; if (!stop) continue;
+      const eta = busEta({lat, lng}, stop), key = k.id;
+      if (eta <= 15 && !live.alerted[key]) {live.alerted[key] = true; out.push({to: k.parent, kind: 'bus-15min', student: k.name, stop: stop.name, eta});}
+    }
+    await store.put(schoolId, 'BUSLIVE', live);
+    if (out.length && notify) await notify(out);
+    return {status: 200, body: {ok: true, alerts: out.length}};
+  }
+  if (is('GET', 'bus', '*')) {
+    const r = await store.get(schoolId, 'ROUTE', parts[1]) || fail(404, 'Route not found');
+    const mine = (await store.list(schoolId, 'STU')).filter(x => x.busRoute === r.id && canSeeStudent(me, x));
+    need(staff || (me.role === 'driver' && r.driver === me.email) || mine.length, 'This bus route is not linked to you');
+    const live = await store.get(schoolId, 'BUSLIVE', r.id);
+    const on = live && live.day === busDay();
+    return {status: 200, body: {route: r, live: on ? {lat: live.lat, lng: live.lng, at: live.at, startedAt: live.startedAt} : null,
+      children: mine.map(k => ({id: k.id, name: k.name, stop: r.stops[k.busStop || 0]?.name, eta: on && r.stops[k.busStop || 0] ? busEta(live, r.stops[k.busStop || 0]) : null}))}};
   }
 
   if (is('GET', 'docs')) {

@@ -17,6 +17,7 @@ export const seed = () => ({
   enquiries: [
     {id: 'E1', name: 'Kavya N', level: '1', contact: 'kavya.parent@example.com', stage: 'New', date: today()},
     {id: 'E2', name: 'Arjun S', level: '6', contact: 'arjun.parent@example.com', stage: 'Applied', date: today()}],
+  homework: sampleHomework(),
   att: sampleDays(), pays: [{id: 'R1A2B3', sid: 'S1001', name: 'Ananya Rao', amt: 12000, date: today(), mode: 'UPI (sample)', ref: ''}],
   docs: [{id: 'TCSAMPLE1', sid: 'S1003', sname: 'Meera Shetty', level: 'Class 8', pen: '12345678903', type: 'Study certificate', reason: 'Scholarship form', reqd: today(), issued: today(), status: 'Issued', sig: 'sample'}], key: null,
 });
@@ -43,3 +44,12 @@ const unb64 = x => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/'))
 const body = (s, d) => new TextEncoder().encode(JSON.stringify({id: d.id, type: d.type, student: d.sname, level: d.level, pen: d.pen, issued: d.issued, school: s.school.name, reason: d.reason}));
 export async function sign(s, d) {const k = await keys(s); if (!k) return ''; return b64(await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, k.priv, body(s, d)));}
 export async function check(s, d) {try {const k = await keys(s); return !!(k && d.sig && await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, k.pub, unb64(d.sig), body(s, d)));} catch (e) {return false;}}
+
+function sampleHomework() {
+  const d = n => {const x = new Date(); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');};
+  return [
+    {id: 'H3', level: '5', section: 'A', subject: 'Science', title: 'Read chapter 3: plants and food', details: 'Answer questions 1 to 5 in the notebook.', due: d(0), by: 'teacher@gmail.com', done: []},
+    {id: 'H2', level: '5', section: 'A', subject: 'Maths', title: 'Practice sheet: fractions', details: 'Page 42, sums 1 to 10.', due: d(1), by: 'teacher@gmail.com', done: []},
+    {id: 'H1', level: '8', section: 'B', subject: 'English', title: 'Write a paragraph about your favourite festival', details: '120 to 150 words.', due: d(2), by: 'teacher@gmail.com', done: []},
+  ];
+}

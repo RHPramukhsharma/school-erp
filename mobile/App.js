@@ -19,6 +19,7 @@ const P = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   bus: 'M4 4h16v13H4zM4 11h16M8 20v-3M16 20v-3',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
+  book: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5',
 };
 const Icon = ({d, color = C.ink, size = 22}) => <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>;
 
@@ -38,22 +39,23 @@ export default function App() {
   const [S, setS] = useState(null);
   const [tab, setTab] = useState('home');
   const [err, setErr] = useState('');
-  useEffect(() => {pickBackend().then(async b => {setBe(b); const u = b.resume ? await b.resume() : null; if (u && FAMILY.includes(u.role)) {setUser(u); setS(await withDays(b));}});}, []);
+  useEffect(() => {pickBackend().then(async b => {setBe(b); const u = b.resume ? await b.resume() : null; if (u && FAMILY.includes(u.role)) {setUser(u); setS(await withDays(b)); setTab(u.role === 'student' ? 'hw' : 'home');}});}, []);
   const withDays = async b => {
     const days = [...Array(14)].map((_, i) => {const d = new Date(); d.setDate(d.getDate() - i); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');});
     await b.loadDays(days.slice(1)); return b.load();
   };
   const act = async fn => {setErr(''); try {await fn(be); setS(await be.load());} catch (e) {setErr(e.message || 'Something went wrong');}};
   if (!be) return <View style={s.center}><ActivityIndicator color={C.brand} /></View>;
-  if (!user || !S) return <SignIn be={be} onIn={async u => {setUser(u); setS(await withDays(be)); setTab('home');}} />;
+  if (!user || !S) return <SignIn be={be} onIn={async u => {setUser(u); setS(await withDays(be)); setTab(u.role === 'student' ? 'hw' : 'home');}} />;
 
   const kids = S.students.filter(k => user.role === 'parent' ? k.parent === user.email : k.student === user.email);
   const props = {S, kids, user, act, be};
-  const Screen = {home: Home, fees: Fees, att: Attendance, docs: Docs, me: Me}[tab];
+  const TABS = user.role === 'student' ? STUDENT_TABS : PARENT_TABS;
+  const Screen = {home: Home, hw: Homework, fees: Fees, att: Attendance, docs: Docs, me: Me}[tab] || Homework;
   return (
     <SafeAreaView style={s.app}>
       <StatusBar style="light" />
-      <View style={s.top}><Text style={s.topSmall}>{S.school.name}</Text><Text style={s.topBig}>{tab === 'home' ? 'Hello' : TABS.find(x => x[0] === tab)[1]}</Text></View>
+      <View style={s.top}><View style={s.row}><Text style={s.topSmall}>{S.school.name}</Text>{user.role === 'parent' && <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => setTab('me')} style={s.meBtn}><Icon d={P.user} color={C.white} /></Pressable>}</View><Text style={s.topBig}>{tab === 'home' ? 'Hello' : (TABS.find(x => x[0] === tab) || ['', 'Profile'])[1]}</Text></View>
       <ScrollView contentContainerStyle={s.body}>
         {err ? <Card style={{borderColor: '#f5c2b8', backgroundColor: '#fff4f1'}}><Text style={{color: C.warn}}>{err}</Text></Card> : null}
         <Screen {...props} go={setTab} signOut={() => {be.signOut(); setUser(null); setS(null);}} />
@@ -64,7 +66,8 @@ export default function App() {
     </SafeAreaView>
   );
 }
-const TABS = [['home', 'Home', P.home], ['fees', 'Fees', P.wallet], ['att', 'Attendance', P.check], ['docs', 'Documents', P.cert], ['me', 'Profile', P.user]];
+const PARENT_TABS = [['home', 'Home', P.home], ['hw', 'Homework', P.book], ['fees', 'Fees', P.wallet], ['att', 'Attendance', P.check], ['docs', 'Documents', P.cert]];
+const STUDENT_TABS = [['hw', 'Homework', P.book], ['me', 'Profile', P.user]];
 
 function SignIn({be, onIn}) {
   const [email, setEmail] = useState('');
@@ -118,9 +121,38 @@ function Home({S, kids, user, go}) {
         <View style={s.grid}>
           <Pressable style={[s.tile, {backgroundColor: due > 0 ? '#fff1e6' : '#e8f7ee'}]} onPress={() => go('fees')}><Icon d={P.wallet} color={due > 0 ? C.warn : C.ok} /><Text style={s.tileL}>Fees due</Text><Text style={s.tileV}>{due > 0 ? rs(due) : 'Cleared'}</Text></Pressable>
           <Pressable style={[s.tile, {backgroundColor: '#eef1ff'}]} onPress={() => go('att')}><Icon d={P.check} color={C.brand} /><Text style={s.tileL}>Today</Text><Text style={s.tileV}>{mark === 'P' ? 'Present' : mark === 'A' ? 'Absent' : 'Not marked'}</Text></Pressable>
+          <Pressable style={[s.tile, {backgroundColor: '#e7f6fb'}]} onPress={() => go('hw')}><Icon d={P.book} color="#0e7490" /><Text style={s.tileL}>Homework due today</Text><Text style={s.tileV}>{(S.homework || []).filter(h => h.level === k.level && h.section === k.section && h.due === d).length}</Text></Pressable>
           <Pressable style={[s.tile, {backgroundColor: '#fff8e1'}]}><Icon d={P.bus} color="#a16207" /><Text style={s.tileL}>School bus</Text><Text style={s.tileV}>Coming soon</Text></Pressable>
           <Pressable style={[s.tile, {backgroundColor: '#f4ecff'}]} onPress={() => go('docs')}><Icon d={P.cert} color="#7c3aed" /><Text style={s.tileL}>Documents</Text><Text style={s.tileV}>{docs.filter(x => x.status === 'Issued').length} issued</Text></Pressable>
         </View>
+      </View>
+    );
+  });
+}
+
+function Homework({S, kids, user, act}) {
+  const d = today();
+  const [busy, setBusy] = useState('');
+  if (!kids.length) return <Card><Text style={s.h3}>No class linked yet</Text><Text style={s.mute}>Ask your school office to link {user.email} to a class.</Text></Card>;
+  const fmt = x => x === d ? 'Today' : new Date(x + 'T00:00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'});
+  return kids.map(k => {
+    const list = (S.homework || []).filter(h => h.level === k.level && h.section === k.section).sort((a, b) => a.due.localeCompare(b.due));
+    const now = list.filter(h => h.due >= d), past = list.filter(h => h.due < d).reverse().slice(0, 5);
+    const row = h => {const done = h.done.includes(k.id); return (
+      <Card key={h.id} style={h.due === d && !done ? {borderColor: C.brand} : null}>
+        <View style={s.row}><View style={[s.pill, {backgroundColor: '#e7f6fb'}]}><Text style={[s.pillT, {color: '#0e7490'}]}>{h.subject}</Text></View><Text style={[s.mute, h.due === d && {color: C.brand, fontWeight: '700'}]}>Due {fmt(h.due)}</Text></View>
+        <Text style={[s.strong, {marginTop: 6}]}>{h.title}</Text>
+        {h.details ? <Text style={s.mute}>{h.details}</Text> : null}
+        {done ? <Text style={{color: C.ok, fontWeight: '700', marginTop: 6}}>Done</Text>
+          : user.role === 'student' ? <Btn label="Mark as done" busy={busy === h.id} onPress={async () => {setBusy(h.id); await act(b => b.markDone(h.id, k.id)); setBusy('');}} />
+          : <Text style={[s.mute, {marginTop: 6}]}>Not marked done yet</Text>}
+      </Card>);};
+    return (
+      <View key={k.id} style={{gap: 12}}>
+        {kids.length > 1 && <Text style={s.h3}>{k.name}</Text>}
+        {now.length ? now.map(row) : <Card><Text style={s.strong}>No homework due</Text><Text style={s.mute}>New homework from teachers shows up here.</Text></Card>}
+        {past.length > 0 && <Text style={[s.mute, {marginTop: 8}]}>Earlier</Text>}
+        {past.map(row)}
       </View>
     );
   });
@@ -200,6 +232,7 @@ function Me({S, kids, user, be, signOut}) {
   return (
     <View style={{gap: 12}}>
       <Card><Text style={s.h3}>{user.email}</Text><Text style={s.mute}>{user.role === 'parent' ? 'Parent' : 'Student'} at {S.school.name}</Text>
+        {user.role === 'student' && <Text style={[s.mute, {marginTop: 8}]}>Your app shows homework and learning. Fees and documents are in your parent’s app.</Text>}
         <Text style={[s.mute, {marginTop: 8}]}>{kids.map(k => k.name).join(', ') || 'No child linked yet'}</Text></Card>
       {be.mode === 'demo' && <Card><Text style={s.mute}>You are looking at sample data.</Text></Card>}
       <Btn kind="dark" label="Sign out" onPress={signOut} />
@@ -249,6 +282,7 @@ const s = StyleSheet.create({
   pillT: {fontSize: 14, fontWeight: '700'},
   line: {flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line},
   cert: {flexDirection: 'row', gap: 16, alignItems: 'center', flexWrap: 'wrap', marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: C.soft},
+  meBtn: {width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center'},
   tabs: {flexDirection: 'row', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Platform.OS === 'ios' ? 0 : 6},
   tab: {flex: 1, alignItems: 'center', paddingVertical: 8, gap: 2, minHeight: 56, justifyContent: 'center'},
   tabT: {fontSize: 12, color: C.mute},

@@ -37,7 +37,7 @@ function demoBackend() {
       const u = pending.u; pending = null; return u;
     },
     signOut() {},
-    async load() {return JSON.parse(JSON.stringify(S));},
+    async load() {S.homework = S.homework || []; return JSON.parse(JSON.stringify(S));},
     async addEnquiry(f) {S.enquiries.unshift({id: uid('E'), ...f, stage: 'New', date: today()}); save();},
     async setStage(id, stage) {S.enquiries.find(e => e.id === id).stage = stage; save();},
     async admit(id) {
@@ -52,6 +52,8 @@ function demoBackend() {
       return this.recordPayment(sid, amt, {upi: 'UPI', card: 'Card', nb: 'Net banking'}[method] + ' (sample)', uid('PG'));
     },
     async loadDays() {},
+    async addHomework(h) {S.homework = S.homework || []; S.homework.unshift({id: uid('H'), done: [], ...h}); save();},
+    async markDone(id, sid) {const h = S.homework.find(x => x.id === id); if (!h.done.includes(sid)) h.done.push(sid); save();},
     async setMarks(date, marks) {S.att[date] = {...(S.att[date] || {}), ...marks}; save();},
     async requestDoc(sid, type, reason) {const s = stu(sid); S.docs.unshift({id: uid('TC'), sid, sname: s.name, level: S.school.levelWord + ' ' + s.level, pen: s.pen, type, reason, reqd: today(), status: 'Requested'}); save();},
     async signDoc(id) {const d = S.docs.find(x => x.id === id); d.issued = today(); d.sig = await sign(S, d); d.status = 'Issued'; save();},
@@ -97,21 +99,25 @@ function liveBackend({apiUrl, clientId, region = 'ap-south-1'}) {
     async resume() {if (!token) return null; try {me = (await api('GET', '/me')).me; return me;} catch (e) {return null;}},
     signOut() {token = ''; me = null; att = {}; store2.removeItem('erp-token');},
     async load() {
-      const [{school}, students, docs, pays] = await Promise.all([api('GET', '/me'), api('GET', '/students'), api('GET', '/docs'), api('GET', '/payments')]);
+      const [{school}, students, homework] = await Promise.all([api('GET', '/me'), api('GET', '/students'), api('GET', '/homework')]);
+      if (me && me.role === 'student') return {school, users: [], students, homework, enquiries: [], docs: [], pays: [], att: {}};
+      const [docs, pays] = await Promise.all([api('GET', '/docs'), api('GET', '/payments')]);
       const staff = me && ['group', 'principal'].includes(me.role);
       const enquiries = staff ? await api('GET', '/enquiries') : [];
       const d = today(); att[d] = (await api('GET', '/attendance/' + d)).marks;
       const names = Object.fromEntries(students.map(s => [s.id, s.name]));
-      return {school, users: [], students, enquiries: enquiries.sort((a, b) => b.id.localeCompare(a.id)), docs: docs.sort((a, b) => b.id.localeCompare(a.id)),
+      return {school, users: [], students, homework, enquiries: enquiries.sort((a, b) => b.id.localeCompare(a.id)), docs: docs.sort((a, b) => b.id.localeCompare(a.id)),
         pays: pays.map(p => ({...p, sid: p.studentId, name: names[p.studentId] || ''})).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id)), att: {...att}};
     },
+    addHomework: h => api('POST', '/homework', h),
+    markDone: id => api('POST', `/homework/${id}/done`, {}),
     addEnquiry: f => api('POST', '/enquiries', f),
     setStage: (id, stage) => api('PATCH', '/enquiries/' + id, {stage}),
     admit: id => api('POST', `/enquiries/${id}/admit`, {fee: 24000}),
     setApaar: (id, apaar) => api('PATCH', '/students/' + id, {apaar}),
     recordPayment: (studentId, amount) => api('POST', '/payments/record', {studentId, amount}),
     async payOnline() {throw new Error('Online payment in the app starts once the school’s payment gateway is set up. For now, pay at the school office.');},
-    async loadDays(dates) {for (const d of dates) if (!att[d]) att[d] = (await api('GET', '/attendance/' + d)).marks;},
+    async loadDays(dates) {if (me && me.role === 'student') return; for (const d of dates) if (!att[d]) att[d] = (await api('GET', '/attendance/' + d)).marks;},
     setMarks: (date, marks) => api('PUT', '/attendance/' + date, {marks}),
     requestDoc: (studentId, type, reason) => api('POST', '/docs', {studentId, type, reason}),
     signDoc: (id, feesDueOk) => api('POST', `/docs/${id}/sign`, {feesDueOk: !!feesDueOk}),

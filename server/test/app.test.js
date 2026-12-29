@@ -24,6 +24,7 @@ async function seeded() {
   await s.store.putUser({email: 'p@x.in', role: 'principal', schoolId: 'SCH1'});
   await s.store.putUser({email: 't@x.in', role: 'teacher', schoolId: 'SCH1', level: '5', section: 'A'});
   await s.store.putUser({email: 'mom@x.in', role: 'parent', schoolId: 'SCH1'});
+  await s.store.putUser({email: 'kid@x.in', role: 'student', schoolId: 'SCH1'});
   return s;
 }
 async function admitted(s) {
@@ -98,4 +99,17 @@ test('principal adds a teacher; only group admin adds a principal', async () => 
   assert.equal((await s.call('p@x.in', 'POST', '/users', {email: 'new@x.in', role: 'teacher', level: '1', section: 'A'})).status, 201);
   assert.deepEqual(s.created, ['new@x.in']);
   assert.equal((await s.call('p@x.in', 'POST', '/users', {email: 'p2@x.in', role: 'principal'})).status, 403);
+});
+
+test('homework: teacher sets, student sees and marks done, student blocked from fees', async () => {
+  const s = await seeded(); const kid = await admitted(s);
+  await s.call('p@x.in', 'PATCH', `/students/${kid.id}`, {student: 'kid@x.in', section: 'A'});
+  const h = await s.call('t@x.in', 'POST', '/homework', {subject: 'Science', title: 'Read chapter 3', due: '2026-12-30'});
+  assert.equal(h.status, 201); assert.equal(h.body.level, '5');
+  assert.equal((await s.call('kid@x.in', 'GET', '/homework')).body.length, 1);
+  assert.equal((await s.call('mom@x.in', 'GET', '/homework')).body.length, 1);
+  assert.equal((await s.call('kid@x.in', 'POST', `/homework/${h.body.id}/done`, {})).body.done[0], kid.id);
+  assert.equal((await s.call('kid@x.in', 'GET', '/payments')).status, 403);
+  assert.equal((await s.call('kid@x.in', 'GET', '/docs')).status, 403);
+  assert.equal((await s.call('kid@x.in', 'POST', '/homework', {subject: 'x', title: 'y', due: '2026-12-30'})).status, 403);
 });

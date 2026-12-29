@@ -126,6 +126,9 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
     return {status: 201, body: s};
   }
 
+  const studentOnly = me.role === 'student';
+  if (studentOnly && ['payments', 'docs', 'attendance', 'enquiries', 'users', 'school'].includes(parts[0])) fail(403, 'Students can see homework and learning only');
+
   if (is('GET', 'students')) return {status: 200, body: (await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s))};
   if (is('PATCH', 'students', '*')) {
     need(staff);
@@ -183,6 +186,36 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
   if (is('GET', 'payments')) {
     const seen = new Set((await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s)).map(s => s.id));
     return {status: 200, body: (await store.list(schoolId, 'PAY')).filter(p => seen.has(p.studentId))};
+  }
+
+  // Homework (learning): teachers set it for a class; students and parents of that class see it.
+  const myClasses = async () => {
+    if (staff) return null; // all classes
+    if (me.role === 'teacher') return [me.level + '|' + me.section];
+    return (await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s)).map(s => s.level + '|' + s.section);
+  };
+  if (is('GET', 'homework')) {
+    const cls = await myClasses();
+    const items = (await store.list(schoolId, 'HW')).filter(h => !cls || cls.includes(h.level + '|' + h.section));
+    return {status: 200, body: items.sort((a, b) => (b.due + b.id).localeCompare(a.due + a.id))};
+  }
+  if (is('POST', 'homework')) {
+    need(staff || me.role === 'teacher', 'Only teachers can set homework');
+    const h = {id: id('H', now), level: str(body.level, 30), section: str(body.section, 10), subject: str(body.subject, 60), title: str(body.title, 160), details: str(body.details, 2000), due: str(body.due, 10), by: me.email, done: []};
+    if (me.role === 'teacher') {h.level = me.level; h.section = me.section;}
+    if (!h.title || !h.subject) fail(400, 'Subject and title are required');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(h.due)) fail(400, 'Due date must be YYYY-MM-DD');
+    await store.put(schoolId, 'HW', h);
+    return {status: 201, body: h};
+  }
+  if (is('POST', 'homework', '*', 'done')) {
+    need(me.role === 'student', 'Only the student marks homework done');
+    const h = await store.get(schoolId, 'HW', parts[1]) || fail(404, 'Homework not found');
+    const cls = await myClasses(); need(cls.includes(h.level + '|' + h.section));
+    const kid = (await store.list(schoolId, 'STU')).find(s => s.student === me.email);
+    if (kid && !h.done.includes(kid.id)) h.done.push(kid.id);
+    await store.put(schoolId, 'HW', h);
+    return {status: 200, body: h};
   }
 
   if (is('GET', 'docs')) {

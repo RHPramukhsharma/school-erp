@@ -6,13 +6,13 @@ import {
   AppShell, SideNav, SideNavItem, SideNavSection, Heading, Text, Button, TextInput, Selector, Table, Badge, Banner,
   VStack, HStack, Grid, NumberInput, MetadataList, MetadataListItem, EmptyState, SegmentedControl, SegmentedControlItem, ProgressBar,
 } from '@astryxdesign/core';
-import {IGrid, IInbox, IUserPlus, IUsers, IWallet, ICheck, ICert, IGear, IShield, IHome} from './icons.jsx';
+import {IGrid, IInbox, IUserPlus, IUsers, IWallet, ICheck, ICert, IGear, IShield, IHome, IBook} from './icons.jsx';
 import {today, rs, ROLES} from './store.js';
 import {pickBackend} from './backend.js';
 
-const T = {dash: 'Overview', enq: 'Enquiries', adm: 'Admissions', stu: 'Students', fee: 'Fees', att: 'Attendance', docs: 'TC and certificates', set: 'Settings', ver: 'Verify a certificate', child: 'My child'};
-const ICONS = {dash: IGrid, enq: IInbox, adm: IUserPlus, stu: IUsers, fee: IWallet, att: ICheck, docs: ICert, set: IGear, ver: IShield, child: IHome};
-const MENU = {group: ['dash', 'enq', 'adm', 'stu', 'fee', 'att', 'docs', 'set', 'ver'], principal: ['dash', 'enq', 'adm', 'stu', 'fee', 'att', 'docs', 'ver'], teacher: ['att', 'stu', 'ver'], parent: ['child', 'fee', 'att', 'docs'], student: ['child', 'att', 'docs']};
+const T = {dash: 'Overview', enq: 'Enquiries', adm: 'Admissions', stu: 'Students', fee: 'Fees', att: 'Attendance', hw: 'Homework', docs: 'TC and certificates', set: 'Settings', ver: 'Verify a certificate', child: 'My child'};
+const ICONS = {dash: IGrid, enq: IInbox, adm: IUserPlus, stu: IUsers, fee: IWallet, att: ICheck, hw: IBook, docs: ICert, set: IGear, ver: IShield, child: IHome};
+const MENU = {group: ['dash', 'enq', 'adm', 'stu', 'fee', 'att', 'hw', 'docs', 'set', 'ver'], principal: ['dash', 'enq', 'adm', 'stu', 'fee', 'att', 'hw', 'docs', 'ver'], teacher: ['att', 'hw', 'stu', 'ver'], parent: ['child', 'fee', 'att', 'docs'], student: ['child', 'att', 'docs']};
 const STAGES = ['New', 'Called', 'Visited', 'Applied', 'Admitted', 'Closed'];
 const DOC_TYPES = ['Transfer certificate', 'Bonafide certificate', 'Study certificate', 'Character certificate'];
 
@@ -42,8 +42,8 @@ export default function App() {
   const signIn = async u => {setS(await be.load()); setUser(u); setView(MENU[u.role][0]);};
   if (!user && view !== 'ver') return <Login be={be} onIn={signIn} onVerify={() => setView('ver')} />;
   const items = user ? MENU[user.role] : ['ver'];
-  const props = {S: S || {school: {name: 'School ERP', levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}}, act, be, user, t};
-  const Page = {dash: Dash, enq: Enq, adm: Adm, stu: Stu, fee: Fee, att: Att, docs: Docs, set: Settings, ver: Verify, child: Child}[view] || Dash;
+  const props = {S: S || {school: {name: 'School ERP', levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}, homework: []}, act, be, user, t};
+  const Page = {dash: Dash, enq: Enq, adm: Adm, stu: Stu, fee: Fee, att: Att, hw: Homework, docs: Docs, set: Settings, ver: Verify, child: Child}[view] || Dash;
   const sc = props.S.school;
   const side = (
     <SideNav header={<div className="brand"><span className="mark" aria-hidden="true">{sc.name.slice(0, 1)}</span><div><Text type="label" display="block">{sc.name}</Text><Text type="supporting" display="block">{user ? ROLES[user.role] : 'Certificate check'}</Text></div></div>}>
@@ -292,6 +292,44 @@ function Att({S, act, be, user, t}) {
         {key: 'name', header: 'Student'}, {key: 'level', header: S.school.levelWord, renderCell: s => s.level + ' ' + s.section},
         {key: 'st', header: 'Status', renderCell: s => <SegmentedControl label={'Attendance for ' + s.name} size="sm" value={day[s.id] || ''} onChange={v => set(s.id, v)}><SegmentedControlItem value="P" label="Present" /><SegmentedControlItem value="A" label="Absent" /></SegmentedControl>}]} />
       {absent.length > 0 && <Text type="supporting">In the live app, {absent.length === 1 ? 'the parent of ' + absent[0].name + ' gets' : absent.length + ' parents get'} a phone notification for the absence.</Text>}
+    </VStack>
+  );
+}
+
+function Homework({S, act, user, t}) {
+  const sc = S.school, teacher = user.role === 'teacher';
+  const tomorrow = (() => {const x = new Date(); x.setDate(x.getDate() + 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');})();
+  const [f, setF] = useState({level: teacher ? user.level : sc.levels[0], section: teacher ? user.section : sc.sections[0], subject: '', title: '', details: '', due: tomorrow});
+  const [msg, setMsg] = useState('');
+  const list = (S.homework || []).filter(h => !teacher || (h.level === user.level && h.section === user.section));
+  const size = (l, sec) => S.students.filter(s => s.level === l && s.section === sec).length;
+  const add = async () => {
+    if (!f.subject.trim() || !f.title.trim()) {setMsg('Add a subject and a title.'); return;}
+    await act(b => b.addHomework({...f, subject: f.subject.trim(), title: f.title.trim(), details: f.details.trim()}));
+    setF({...f, subject: '', title: '', details: ''}); setMsg('');
+  };
+  return (
+    <VStack gap={6}>
+      <Heading level={1}>{t('hw')}</Heading>
+      <div className="band">
+        <Heading level={3}>Set homework</Heading>
+        <Grid columns={{minWidth: 180}} gap={3}>
+          {teacher ? <TextInput label={sc.levelWord} value={user.level + ' ' + user.section} onChange={() => {}} isReadOnly /> : <>
+            <Selector label={sc.levelWord} value={f.level} options={sc.levels} onChange={v => setF({...f, level: v})} />
+            <Selector label="Section" value={f.section} options={sc.sections} onChange={v => setF({...f, section: v})} /></>}
+          <TextInput label="Subject" value={f.subject} onChange={v => setF({...f, subject: v})} placeholder="For example, Science" />
+          <label className="date"><Text type="label" display="block">Due</Text><input type="date" value={f.due} onChange={e => setF({...f, due: e.target.value})} /></label>
+        </Grid>
+        <TextInput label="Title" value={f.title} onChange={v => setF({...f, title: v})} placeholder="For example, Read chapter 3" />
+        <TextInput label="Details" isOptional value={f.details} onChange={v => setF({...f, details: v})} />
+        <HStack gap={3} vAlign="center" wrap="wrap"><Button label="Send to the class" variant="primary" clickAction={add} />{msg && <Text color="secondary">{msg}</Text>}</HStack>
+        <Text type="supporting">Students and their parents see it in the mobile app.</Text>
+      </div>
+      {list.length ? <Table data={list} idKey="id" columns={[
+        {key: 'due', header: 'Due'}, {key: 'cls', header: sc.levelWord, renderCell: h => h.level + ' ' + h.section},
+        {key: 'subject', header: 'Subject'}, {key: 'title', header: 'Homework', renderCell: h => <VStack><Text>{h.title}</Text>{h.details ? <Text type="supporting">{h.details}</Text> : null}</VStack>},
+        {key: 'done', header: 'Done', align: 'end', renderCell: h => <Text hasTabularNumbers>{h.done.length} of {size(h.level, h.section)}</Text>}]} />
+        : <EmptyState title="No homework set yet" isCompact />}
     </VStack>
   );
 }

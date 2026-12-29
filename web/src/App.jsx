@@ -52,18 +52,45 @@ export default function App() {
         {items.map(k => <SideNavItem key={k} label={t(k)} icon={ICONS[k]} isSelected={k === view} onClick={() => {setErr(''); setView(k);}} />)}
       </SideNavSection>
       <div className="navfoot">
-        {user && <Text type="supporting" display="block">{user.email}</Text>}
         {be.mode === 'demo' && <Text type="supporting" display="block">Sample data in this browser</Text>}
         {!wl && <Text type="supporting" display="block">{PRODUCT}</Text>}
-        <Button label={user ? 'Sign out' : 'Back to sign in'} variant="secondary" size="sm" onClick={() => {be.signOut(); setUser(null); setView('');}} />
+        {!user && <Button label="Back to sign in" variant="secondary" size="sm" onClick={() => {be.signOut(); setView('');}} />}
       </div>
     </SideNav>
   );
+  const out = () => {be.signOut(); setUser(null); setView('');};
   return <AppShell sideNav={side} contentPadding={6} variant="wash"><div className="page">
+    {user && <Topbar user={user} onOut={out} />}
     {err && <div style={{marginBottom: 16}}><Banner status="error" title={err} collapsible={false} isDismissable onDismiss={() => setErr('')} /></div>}
-    <Page {...props} /></div></AppShell>;
+    <Page {...props} /></div><HelpButton user={user} school={sc.name} /></AppShell>;
 }
 
+
+const HELP_EMAIL = 'demoerp@zohomail.in';
+const helpLink = (user, school) => 'mailto:' + HELP_EMAIL + '?subject=' + encodeURIComponent('Help with ' + PRODUCT + (school ? ' at ' + school : '')) + '&body=' + encodeURIComponent('What happened:\n\n\nSigned in as: ' + (user ? user.email + ' (' + ROLES[user.role] + ')' : 'not signed in') + '\nPage: ' + location.href);
+function Topbar({user, onOut}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {if (!open) return; const f = e => {if (ref.current && !ref.current.contains(e.target)) setOpen(false);}; const k = e => {if (e.key === 'Escape') setOpen(false);}; document.addEventListener('pointerdown', f); document.addEventListener('keydown', k); return () => {document.removeEventListener('pointerdown', f); document.removeEventListener('keydown', k);};}, [open]);
+  const ini = user.email.slice(0, 2).toUpperCase();
+  return (
+    <div className="topbar">
+      <div className="prof" ref={ref}>
+        <button type="button" className="prof-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="avatar" aria-hidden="true">{ini}</span><span className="prof-t"><b>{ROLES[user.role]}</b><small>{user.email}</small></span><span className="chev" aria-hidden="true">▾</span>
+        </button>
+        {open && <div className="prof-menu" role="menu">
+          <div className="prof-head"><span className="avatar big" aria-hidden="true">{ini}</span><div><b>{user.email}</b><small>{ROLES[user.role]}</small></div></div>
+          <a role="menuitem" className="prof-item" href={helpLink(user)}>Help and support</a>
+          <button role="menuitem" type="button" className="prof-item danger" onClick={onOut}>Sign out</button>
+        </div>}
+      </div>
+    </div>
+  );
+}
+function HelpButton({user, school}) {
+  return <a className="helpfab" href={helpLink(user, school)} aria-label={'Get help by email at ' + HELP_EMAIL}><span aria-hidden="true">?</span>Help</a>;
+}
 
 function Login({be, onIn, onVerify}) {
   const [b, setB] = useState(null);
@@ -123,7 +150,7 @@ function Login({be, onIn, onVerify}) {
               <div className="chips">{be.sampleUsers().filter(u => !['parent', 'student'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}><b>{ROLES[u.role]}</b><span>{u.email}</span></button>)}</div></div>}
             <div className="rule" />
             <Button label="Verify a certificate" variant="secondary" icon={<IShield />} onClick={onVerify} />
-            <Text type="supporting" display="block">Parents and students sign in on the {PRODUCT} mobile app.</Text>
+            <Text type="supporting" display="block">Parents and students sign in on the {PRODUCT} mobile app. Trouble signing in? <a className="inlink" href={helpLink(null)}>Email {HELP_EMAIL}</a></Text>
           </VStack>
         </section>
       </main>

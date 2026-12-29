@@ -52,3 +52,10 @@ To deploy, add these secrets under the repo's Settings > Secrets and variables >
 - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: optional, turns on online fee payment
 
 On the first run, fill in the school name and the group admin's email to create the first school. The run prints `WebsiteUrl`: the website is there, and the web app is at `WebsiteUrl/app/`.
+
+## Free hosting on GitHub Pages
+
+The **GitHub Pages** workflow publishes the website at the root, the web app at `/app/` and the
+mobile app's web version at `/m/`, on every push to `main`. It needs the repo to be public
+(or a paid GitHub plan), and Pages set to "GitHub Actions" under Settings > Pages.
+On Pages the apps use sample data; real sign-in codes and saved data come from the AWS server.

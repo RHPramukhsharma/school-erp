@@ -1,0 +1,35 @@
+name: GitHub Pages
+# Publishes the website at the root, the web app at /app/ and the mobile app's web version at /m/.
+# The apps run on sample data here; sign-in codes and saved data need the AWS server (Deploy server).
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: true}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: cd web && npm ci && npm run build
+      - run: cd mobile && npm ci && ./scripts/export-web.sh
+      - name: Put the site together
+        run: |
+          mkdir -p _site/app _site/m
+          cp site/index.html _site/
+          cp -r web/dist/. _site/app/
+          cp -r mobile/dist-web/. _site/m/
+          echo '{}' > _site/app/config.json
+          echo '{}' > _site/m/config.json
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

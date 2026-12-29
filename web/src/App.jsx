@@ -44,7 +44,7 @@ export default function App() {
   const signIn = async u => {setS(await be.load()); setUser(u); setView(MENU[u.role][0]);};
   if (!user && view !== 'ver') return <Login be={be} onIn={signIn} onVerify={() => setView('ver')} />;
   const items = user ? MENU[user.role] : ['ver'];
-  const props = {S: S || {school: {name: PRODUCT, levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}, homework: []}, act, be, user, t};
+  const props = {S: S || {school: {name: PRODUCT, levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}, homework: []}, act, be, user, t, go: k => {setErr(''); setView(k);}};
   const Page = {dash: Dash, enq: Enq, adm: Adm, stu: Stu, fee: Fee, att: Att, hw: Homework, docs: Docs, set: Settings, ver: Verify, child: Child}[view] || Dash;
   const sc = props.S.school;
   const wl = sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null;
@@ -128,31 +128,72 @@ function Stat({label, value}) {
   return <div className="stat"><Text type="supporting" display="block">{label}</Text><span className="num">{value}</span></div>;
 }
 
-function Dash({S}) {
+const SUB = {enq: 'Families who asked about admission, from first call to joining.', adm: 'Turn applications into students in one step.', stu: 'Every student, their class, IDs and parent contact.',
+  fee: 'What each family owes and what has come in.', att: 'Mark the day in a few taps. Parents are told about absences.', hw: 'Set work for a class. Students and parents see it in the app.',
+  docs: 'Requests from parents, signed digitally and checkable by QR.', set: 'Your institution’s words, levels, sections and branding.', ver: 'Check any certificate number or QR in seconds.', child: 'Your child’s day at school.'};
+function PageHead({k, t, action}) {
+  const I = ICONS[k];
+  return <div className="phead"><span className="phead-ic" aria-hidden="true">{I && <I />}</span><div className="phead-t"><Heading level={1}>{t(k)}</Heading>{SUB[k] && <Text type="supporting" display="block">{SUB[k]}</Text>}</div>{action}</div>;
+}
+
+function Ring({value, max, label}) {
+  const p = max ? Math.min(1, value / max) : 0, r = 52, c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 128 128" className="ring" role="img" aria-label={`${label}: ${Math.round(p * 100)} percent`}>
+      <circle cx="64" cy="64" r={r} className="ring-bg" />
+      <circle cx="64" cy="64" r={r} className="ring-fg" strokeDasharray={c} strokeDashoffset={c * (1 - p)} transform="rotate(-90 64 64)" />
+      <text x="64" y="62" textAnchor="middle" className="ring-n">{Math.round(p * 100)}%</text>
+      <text x="64" y="82" textAnchor="middle" className="ring-l">collected</text>
+    </svg>
+  );
+}
+
+function Week({S}) {
+  const days = [...Array(7)].map((_, i) => {const x = new Date(); x.setDate(x.getDate() - 6 + i); return x;});
+  const key = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  const n = S.students.length || 1;
+  const vals = days.map(x => {const m = S.att[key(x)]; return m ? Object.values(m).filter(v => v === 'P').length / n : null;});
+  return (
+    <div className="week" role="img" aria-label="Attendance for the last 7 days">
+      {days.map((x, i) => <div key={i} className="wk"><div className="wk-bar"><i style={{height: vals[i] == null ? '4%' : Math.max(6, vals[i] * 100) + '%', opacity: vals[i] == null ? .25 : 1}} /></div><span>{x.toLocaleDateString('en-IN', {weekday: 'narrow'})}</span></div>)}
+    </div>
+  );
+}
+
+function Dash({S, user, go}) {
   const d = today();
   const total = S.students.reduce((a, s) => a + s.fee, 0), paid = S.students.reduce((a, s) => a + s.paid, 0);
   const present = S.students.filter(s => S.att[d]?.[s.id] === 'P').length;
   const waiting = S.docs.filter(x => x.status === 'Requested');
   const applied = S.enquiries.filter(e => e.stage === 'Applied');
+  const hwToday = (S.homework || []).filter(h => h.due === d);
+  const hr = new Date().getHours(), hello = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const tiles = [
-    ['Students', S.students.length, 'blue'], ['Open enquiries', S.enquiries.filter(e => !['Admitted', 'Closed'].includes(e.stage)).length, 'purple'],
-    ['Fees still due', rs(total - paid), 'orange'], ['Present today', present + ' / ' + S.students.length, 'green']];
+    ['Students', S.students.length, 'blue', IUsers, 'stu'], ['Open enquiries', S.enquiries.filter(e => !['Admitted', 'Closed'].includes(e.stage)).length, 'purple', IInbox, 'enq'],
+    ['Fees still due', rs(total - paid), 'orange', IWallet, 'fee'], ['Present today', present + ' / ' + S.students.length, 'green', ICheck, 'att']];
+  const quick = [['Mark attendance', 'att', ICheck], ['Set homework', 'hw', IBook], ['Add enquiry', 'enq', IInbox], ['Sign certificates', 'docs', ICert]];
   return (
-    <VStack gap={6}>
-      <div className="pagehead"><Text type="supporting">{new Date().toLocaleDateString('en-IN', {weekday: 'long', day: 'numeric', month: 'long'})}</Text><Heading level={1}>{S.school.name}</Heading></div>
-      <Grid columns={{minWidth: 200}} gap={4}>{tiles.map(([l, v, c]) => <div key={l} className={'tile ' + c}><Text type="supporting" display="block">{l}</Text><span className="num">{v}</span></div>)}</Grid>
-      <div className="two">
-        <div className="band"><Heading level={3}>Fee collection this year</Heading>
-          <span className="num">{rs(paid)}</span><Text type="supporting">collected of {rs(total)}</Text>
-          <ProgressBar label="Fees collected" isLabelHidden value={paid} max={total || 1} hasValueLabel /></div>
-        <div className="band"><Heading level={3}>Needs your attention</Heading>
-          {waiting.length + applied.length === 0 ? <Text type="supporting">Nothing is waiting.</Text> : <ul className="list">
-            {waiting.map(x => <li key={x.id}><ICert /><span>{x.type} for {x.sname}</span><Badge label="To sign" variant="info" /></li>)}
-            {applied.map(x => <li key={x.id}><IUserPlus /><span>Application from {x.name}</span><Badge label="To admit" variant="info" /></li>)}
+    <div className="dash">
+      <section className="hero-card">
+        <div><Text type="supporting" display="block">{new Date().toLocaleDateString('en-IN', {weekday: 'long', day: 'numeric', month: 'long'})}</Text>
+          <h1>{hello}</h1><p>{S.school.name} · {waiting.length + applied.length ? `${waiting.length + applied.length} thing${waiting.length + applied.length > 1 ? 's' : ''} need you today` : 'Nothing is waiting on you'}</p></div>
+        <div className="quick">{quick.map(([l, k, I]) => <button key={k} type="button" className="qbtn" onClick={() => go(k)}><I /><span>{l}</span></button>)}</div>
+      </section>
+      <div className="tiles">{tiles.map(([l, v, c, I, k]) => <button key={l} type="button" className={'tile ' + c} onClick={() => go(k)}><span className="tile-ic"><I /></span><span className="tile-l">{l}</span><span className="num">{v}</span></button>)}</div>
+      <div className="three">
+        <div className="band"><div className="band-h"><Heading level={3}>Fee collection</Heading><Text type="supporting">This year</Text></div>
+          <div className="ringrow"><Ring value={paid} max={total} label="Fees collected" /><div><span className="num">{rs(paid)}</span><Text type="supporting" display="block">of {rs(total)} collected</Text><Text type="supporting" display="block">{rs(total - paid)} still due</Text></div></div></div>
+        <div className="band"><div className="band-h"><Heading level={3}>Attendance</Heading><Text type="supporting">Last 7 days</Text></div><Week S={S} />{!Object.keys(S.att).length && <Text type="supporting">Days you mark show up here.</Text>}</div>
+        <div className="band"><div className="band-h"><Heading level={3}>Needs your attention</Heading></div>
+          {waiting.length + applied.length === 0 ? <EmptyState title="All clear" description="Nothing is waiting on you." isCompact /> : <ul className="list">
+            {waiting.map(x => <li key={x.id}><span className="li-ic"><ICert /></span><span>{x.type} for {x.sname}</span><Badge label="To sign" variant="warning" /></li>)}
+            {applied.map(x => <li key={x.id}><span className="li-ic"><IUserPlus /></span><span>Application from {x.name}</span><Badge label="To admit" variant="info" /></li>)}
           </ul>}</div>
       </div>
-      <Text type="supporting">Sample data, saved only in this browser.</Text>
-    </VStack>
+      <div className="band"><div className="band-h"><Heading level={3}>Homework due today</Heading><Button label="Set homework" variant="secondary" size="sm" onClick={() => go('hw')} /></div>
+        {hwToday.length ? <ul className="list">{hwToday.map(h => <li key={h.id}><span className="li-ic"><IBook /></span><span><b>{h.subject}</b> · {h.title}</span><Text type="supporting">{S.school.levelWord} {h.level} {h.section}</Text></li>)}</ul> : <Text type="supporting">No homework is due today.</Text>}</div>
+      {user && <Text type="supporting">Sample data, saved only in this browser.</Text>}
+    </div>
   );
 }
 
@@ -173,7 +214,7 @@ function Enq({S, act, t}) {
   ];
   return (
     <VStack gap={6}>
-      <Heading level={1}>{t('enq')}</Heading>
+      <PageHead k="enq" t={t} />
       <div className="band">
         <Heading level={3}>New enquiry</Heading>
         <Grid columns={{minWidth: 200}} gap={3}>
@@ -192,7 +233,7 @@ function Adm({S, act, t}) {
   const ap = S.enquiries.filter(e => e.stage === 'Applied');
   return (
     <VStack gap={6}>
-      <Heading level={1}>{t('adm')}</Heading>
+      <PageHead k="adm" t={t} />
       <Text>Move an enquiry to Applied, then admit it here. Admitting creates the student record and fee plan.</Text>
       {ap.length ? <Table data={ap} idKey="id" columns={[{key: 'name', header: 'Child'}, {key: 'level', header: S.school.levelWord}, {key: 'contact', header: 'Parent email'}, {key: 'a', header: '', renderCell: e => <Button label="Admit" variant="primary" size="sm" onClick={() => act(b => b.admit(e.id))} />}]} />
         : <EmptyState title="No applications waiting" isCompact />}
@@ -215,7 +256,7 @@ function Stu({S, act, user, t}) {
   ];
   return (
     <VStack gap={5}>
-      <Heading level={1}>{t('stu')}</Heading>
+      <PageHead k="stu" t={t} />
       <TextInput label="Search students" isLabelHidden placeholder="Search by name or ID" startIcon="search" value={q} onChange={setQ} hasClear />
       <Table data={list} columns={cols} idKey="id" emptyState={<EmptyState title="No students match" isCompact />} />
     </VStack>
@@ -254,7 +295,7 @@ function Fee({S, act, user, t}) {
   const ps = payFor && S.students.find(x => x.id === payFor);
   return (
     <VStack gap={6}>
-      <Heading level={1}>{t('fee')}</Heading>
+      <PageHead k="fee" t={t} />
       <Table data={list} columns={cols} idKey="id" />
       {ps && <div className="band"><Heading level={3}>Payment for {ps.name}</Heading>
         <NumberInput label={'Amount, up to ' + rs(ps.fee - ps.paid)} value={amt} onChange={setAmt} step={500} />
@@ -274,7 +315,7 @@ function Att({S, act, be, user, t}) {
   if (user.role === 'parent' || user.role === 'student') {
     const days = Object.keys(S.att).sort().reverse();
     return (
-      <VStack gap={6}><Heading level={1}>{t('att')}</Heading>
+      <VStack gap={6}><PageHead k="att" t={t} />
         {kidsOf(S, user).map(s => (
           <VStack gap={3} key={s.id}><Heading level={2}>{s.name}</Heading>
             <Grid columns={{minWidth: 150}} gap={4}><Stat label="Days present" value={days.filter(x => S.att[x][s.id] === 'P').length} /><Stat label="Days absent" value={days.filter(x => S.att[x][s.id] === 'A').length} /></Grid>
@@ -289,7 +330,7 @@ function Att({S, act, be, user, t}) {
   const absent = list.filter(s => day[s.id] === 'A');
   return (
     <VStack gap={5}>
-      <Heading level={1}>{t('att')}</Heading>
+      <PageHead k="att" t={t} />
       <HStack gap={3} vAlign="end" wrap="wrap">
         <label className="date"><Text type="label" display="block">Date</Text><input type="date" value={d} onChange={e => {const v = e.target.value; setD(v); act(b => b.loadDays([v]));}} /></label>
         <Button label="Mark all present" onClick={() => act(b => b.setMarks(d, Object.fromEntries(list.map(x => [x.id, 'P']))))} />
@@ -316,7 +357,7 @@ function Homework({S, act, user, t}) {
   };
   return (
     <VStack gap={6}>
-      <Heading level={1}>{t('hw')}</Heading>
+      <PageHead k="hw" t={t} />
       <div className="band">
         <Heading level={3}>Set homework</Heading>
         <Grid columns={{minWidth: 180}} gap={3}>
@@ -343,7 +384,7 @@ function Homework({S, act, user, t}) {
 function Child({S, user, t}) {
   const kids = kidsOf(S, user);
   return (
-    <VStack gap={6}><Heading level={1}>{t('child')}</Heading>
+    <VStack gap={6}><PageHead k="child" t={t} />
       {kids.length ? kids.map(s => (
         <div className="band" key={s.id}><Heading level={2}>{s.name}</Heading>
           <MetadataList columns="multi">
@@ -410,7 +451,7 @@ function Docs({S, act, user, t}) {
   const shown = open && S.docs.find(x => x.id === open);
   return (
     <VStack gap={6}>
-      <Heading level={1}>{t('docs')}</Heading>
+      <PageHead k="docs" t={t} />
       {user.role === 'parent' && list.length > 0 && <div className="band"><Heading level={3}>Request a document</Heading>
         <Grid columns={{minWidth: 200}} gap={3}>
           <Selector label="Child" value={f.sid} options={list.map(s => ({value: s.id, label: s.name}))} onChange={v => setF({...f, sid: v})} />
@@ -441,7 +482,7 @@ function Settings({S, act, be, t}) {
   };
   return (
     <VStack gap={6}>
-      <Heading level={1}>{t('set')}</Heading>
+      <PageHead k="set" t={t} />
       <div className="band">
         <TextInput label="Institution name" value={f.name} onChange={v => setF({...f, name: v})} />
         <Selector label="What this school calls a level" value={f.word} onChange={v => setF({...f, word: v})} options={[...words, {type: 'divider'}, {value: 'other', label: 'Something else'}]} />
@@ -501,7 +542,7 @@ function Verify({S, be, t}) {
   };
   return (
     <VStack gap={5}>
-      <Heading level={1}>{t('ver')}</Heading>
+      <PageHead k="ver" t={t} />
       <div className="band">
         <TextInput label="Certificate number" description="As printed beside the QR code" placeholder="TC…" value={n} onChange={setN} onEnter={run} />
         <div><Button label="Check" variant="primary" clickAction={run} /></div>

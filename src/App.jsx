@@ -2,14 +2,13 @@ import {useEffect, useMemo, useState} from 'react';
 import QRCode from 'qrcode';
 import {
   AppShell, SideNav, SideNavItem, SideNavSection, Heading, Text, Button, TextInput, Selector, Table, Badge, Banner,
-  VStack, HStack, Grid, NumberInput, MetadataList, MetadataListItem, EmptyState, SegmentedControl, SegmentedControlItem,
+  VStack, HStack, Grid, NumberInput, MetadataList, MetadataListItem, EmptyState, SegmentedControl, SegmentedControlItem, ProgressBar,
 } from '@astryxdesign/core';
+import {IGrid, IInbox, IUserPlus, IUsers, IWallet, ICheck, ICert, IGear, IShield, IHome} from './icons.jsx';
 import {load, persist, seed, today, rs, uid, ROLES, sign, check} from './store.js';
 
-const T = {
-  en: {dash: 'Overview', enq: 'Enquiries', adm: 'Admissions', stu: 'Students', fee: 'Fees', att: 'Attendance', docs: 'TC and certificates', set: 'Settings', ver: 'Verify a certificate', child: 'My child'},
-  kn: {dash: 'ಸಾರಾಂಶ', enq: 'ವಿಚಾರಣೆಗಳು', adm: 'ಪ್ರವೇಶ', stu: 'ವಿದ್ಯಾರ್ಥಿಗಳು', fee: 'ಶುಲ್ಕ', att: 'ಹಾಜರಾತಿ', docs: 'ವರ್ಗಾವಣೆ ಪತ್ರ ಮತ್ತು ಪ್ರಮಾಣಪತ್ರಗಳು', set: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು', ver: 'ಪ್ರಮಾಣಪತ್ರ ಪರಿಶೀಲಿಸಿ', child: 'ನನ್ನ ಮಗು'},
-};
+const T = {dash: 'Overview', enq: 'Enquiries', adm: 'Admissions', stu: 'Students', fee: 'Fees', att: 'Attendance', docs: 'TC and certificates', set: 'Settings', ver: 'Verify a certificate', child: 'My child'};
+const ICONS = {dash: IGrid, enq: IInbox, adm: IUserPlus, stu: IUsers, fee: IWallet, att: ICheck, docs: ICert, set: IGear, ver: IShield, child: IHome};
 const MENU = {group: ['dash', 'enq', 'adm', 'stu', 'fee', 'att', 'docs', 'set', 'ver'], principal: ['dash', 'enq', 'adm', 'stu', 'fee', 'att', 'docs', 'ver'], teacher: ['att', 'stu', 'ver'], parent: ['child', 'fee', 'att', 'docs'], student: ['child', 'att', 'docs']};
 const STAGES = ['New', 'Called', 'Visited', 'Applied', 'Admitted', 'Closed'];
 const DOC_TYPES = ['Transfer certificate', 'Bonafide certificate', 'Study certificate', 'Character certificate'];
@@ -30,40 +29,62 @@ export default function App() {
   const [S, setS] = useState(load);
   const [user, setUser] = useState(null);
   const [view, setView] = useState('');
-  const [lang, setLang] = useState('en');
-  const t = k => T[lang][k] || T.en[k];
+  const t = k => T[k] || k;
   const update = fn => setS(prev => {const next = structuredClone(prev); fn(next); persist(next); return next;});
   const save = next => {persist(next); setS(next);};
 
-  if (!user && view !== 'ver') return <Login S={S} onIn={u => {setUser(u); setView(MENU[u.role][0]);}} onVerify={() => setView('ver')} lang={lang} setLang={setLang} />;
+  if (!user && view !== 'ver') return <Login S={S} onIn={u => {setUser(u); setView(MENU[u.role][0]);}} onVerify={() => setView('ver')} />;
   const items = user ? MENU[user.role] : ['ver'];
-  const props = {S, update, save, user, t, lang};
+  const props = {S, update, save, user, t};
   const Page = {dash: Dash, enq: Enq, adm: Adm, stu: Stu, fee: Fee, att: Att, docs: Docs, set: Settings, ver: Verify, child: Child}[view] || Dash;
 
   const side = (
-    <SideNav header={<div className="brand"><Text type="label">{S.school.name}</Text><Text type="supporting">{user ? ROLES[user.role] + ' · ' + user.email : 'Public check'}</Text></div>}>
-      <SideNavSection title="Sections">
-        {items.map(k => <SideNavItem key={k} label={t(k)} isSelected={k === view} onClick={() => setView(k)} />)}
+    <SideNav header={<div className="brand"><span className="mark" aria-hidden="true">{S.school.name.slice(0, 1)}</span><div><Text type="label" display="block">{S.school.name}</Text><Text type="supporting" display="block">{user ? ROLES[user.role] : 'Certificate check'}</Text></div></div>}>
+      <SideNavSection title="Menu">
+        {items.map(k => <SideNavItem key={k} label={t(k)} icon={ICONS[k]} isSelected={k === view} onClick={() => setView(k)} />)}
       </SideNavSection>
       <div className="navfoot">
-        <SegmentedControl label="Language" value={lang} onChange={setLang} size="sm"><SegmentedControlItem value="en" label="English" /><SegmentedControlItem value="kn" label="ಕನ್ನಡ" /></SegmentedControl>
-        <Button label={user ? 'Sign out' : 'Back to sign in'} variant="ghost" size="sm" onClick={() => {setUser(null); setView('');}} />
+        {user && <Text type="supporting" display="block">{user.email}</Text>}
+        <Button label={user ? 'Sign out' : 'Back to sign in'} variant="secondary" size="sm" onClick={() => {setUser(null); setView('');}} />
       </div>
     </SideNav>
   );
   return <AppShell sideNav={side} contentPadding={6} variant="wash"><div className="page"><Page {...props} /></div></AppShell>;
 }
 
-function Login({S, onIn, onVerify, lang, setLang}) {
-  const [email, setEmail] = useState('principal@sample.school');
-  const [role, setRole] = useState('principal');
+
+function Hero() {
+  return (
+    <svg className="hero-art" viewBox="0 0 520 360" role="img" aria-label="A school, a signed transfer certificate and a school bus, drawn in thin lines">
+      <g className="draw">
+        <path d="M40 300h440" />
+        <path d="M70 300V170l90-60 90 60v130" /><path d="M60 176l100-68 100 68" /><path d="M140 300v-56h40v56" />
+        {[0, 1, 2].map(i => <rect key={'w' + i} x={88 + i * 52} y="190" width="24" height="26" rx="2" />)}
+        <circle cx="160" cy="146" r="12" /><path d="M160 98V74l22 6-22 6" />
+        <g transform="translate(300 96) rotate(4)">
+          <rect width="150" height="190" rx="6" /><path d="M24 34h102M24 54h70M24 84h102M24 102h102M24 120h60" />
+          <rect x="24" y="140" width="34" height="34" /><path d="M30 146h8v8h-8zM44 146h8M30 160h22M44 152v14" />
+          <circle cx="112" cy="157" r="17" /><path d="m104 157 6 6 11-12" />
+        </g>
+        <g transform="translate(250 252)">
+          <rect width="150" height="42" rx="8" /><path d="M12 12h26v14H12zM48 12h26v14H48zM84 12h26v14H84zM120 12h18v22" />
+          <circle cx="32" cy="46" r="9" /><circle cx="118" cy="46" r="9" />
+        </g>
+        <path className="route" d="M402 272c30 0 44-20 70-20" /><circle cx="476" cy="252" r="5" />
+      </g>
+    </svg>
+  );
+}
+
+function Login({S, onIn, onVerify}) {
+  const [email, setEmail] = useState('');
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
-  const send = () => {
-    const u = S.users.find(x => x.email === email.trim().toLowerCase() && x.role === role);
-    if (!u) {setErr('No account with that email for this role.'); return;}
-    setErr(''); setPending({u, code: String(Math.floor(100000 + Math.random() * 900000)), until: Date.now() + 300000});
+  const send = (e = email) => {
+    const u = S.users.find(x => x.email === e.trim().toLowerCase());
+    if (!u) {setErr('No account uses this email yet. Ask your school to add you.'); return;}
+    setErr(''); setCode(''); setPending({u, code: String(Math.floor(100000 + Math.random() * 900000)), until: Date.now() + 300000});
   };
   const go = () => {
     if (!pending || Date.now() > pending.until) {setErr('The code has expired. Send a new one.'); return;}
@@ -73,26 +94,32 @@ function Login({S, onIn, onVerify, lang, setLang}) {
   return (
     <div className="login">
       <section className="intro">
-        <Padlock />
-        <Heading level={1}>Every school record, digital and verified</Heading>
-        <Text type="large" display="block">Admissions to passing out, fees, attendance, and transfer certificates that any school can check by QR code.</Text>
-        <Text type="supporting" display="block">First version with sample data. Every role below is a sample account.</Text>
+        <div className="intro-top"><span className="mark big" aria-hidden="true">S</span><Text type="label">School ERP</Text></div>
+        <Hero />
+        <div className="intro-copy">
+          <h1>Every school record, digital and verified.</h1>
+          <p>Admissions to passing out, fees, attendance, and transfer certificates any school can check by QR.</p>
+        </div>
       </section>
       <section className="form">
-        <VStack gap={4}>
-          <HStack gap={3} vAlign="center" wrap="wrap"><Heading level={2}>Sign in</Heading><div className="grow" />
-            <SegmentedControl label="Language" value={lang} onChange={setLang} size="sm"><SegmentedControlItem value="en" label="English" /><SegmentedControlItem value="kn" label="ಕನ್ನಡ" /></SegmentedControl></HStack>
-          <Selector label="Role" value={role} onChange={v => {setRole(v); setEmail((v === 'group' ? 'admin' : v) + '@sample.school'); setPending(null);}} options={Object.entries(ROLES).map(([value, label]) => ({value, label}))} />
-          <TextInput label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-          {!pending && <Button label="Send code" variant="primary" onClick={send} />}
-          {pending && <>
-            <TextInput label="Code from your email" value={code} onChange={setCode} inputMode="numeric" onEnter={go} description={'Sample only: the live app emails this code. Your code is ' + pending.code + ' and it lasts 5 minutes.'} hasAutoFocus />
-            <HStack gap={2}><Button label="Sign in" variant="primary" onClick={go} /><Button label="Send a new code" variant="ghost" onClick={send} /></HStack>
-          </>}
-          {err && <Text color="secondary" display="block" role="alert">{err}</Text>}
-          <div className="rule" />
-          <Button label="Verify a certificate" variant="secondary" onClick={onVerify} />
-        </VStack>
+        <div className="form-card">
+          <VStack gap={5}>
+            <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Enter your email and we’ll send you a one-time code.</Text></VStack>
+            <TextInput label="Email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@school.in" />
+            {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" onClick={() => send()} />}
+            {pending && <>
+              <Text type="supporting">Signing in as {ROLES[pending.u.role]}. Sample code: <b>{pending.code}</b> (the live app emails it).</Text>
+              <TextInput label="Code" value={code} onChange={setCode} inputMode="numeric" onEnter={go} hasAutoFocus placeholder="6 digits" />
+              <Button label="Sign in" variant="primary" size="lg" width="100%" onClick={go} />
+              <Button label="Send a new code" variant="ghost" onClick={() => send()} />
+            </>}
+            {err && <Text color="secondary" display="block">{err}</Text>}
+            <div className="samples"><Text type="supporting" display="block">Sample accounts</Text>
+              <div className="chips">{S.users.map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}>{u.email}</button>)}</div></div>
+            <div className="rule" />
+            <Button label="Verify a certificate" variant="secondary" icon={<IShield />} onClick={onVerify} />
+          </VStack>
+        </div>
       </section>
     </div>
   );
@@ -104,18 +131,28 @@ function Stat({label, value}) {
 
 function Dash({S}) {
   const d = today();
-  const due = S.students.reduce((a, s) => a + s.fee - s.paid, 0);
+  const total = S.students.reduce((a, s) => a + s.fee, 0), paid = S.students.reduce((a, s) => a + s.paid, 0);
+  const present = S.students.filter(s => S.att[d]?.[s.id] === 'P').length;
+  const waiting = S.docs.filter(x => x.status === 'Requested');
+  const applied = S.enquiries.filter(e => e.stage === 'Applied');
+  const tiles = [
+    ['Students', S.students.length, 'blue'], ['Open enquiries', S.enquiries.filter(e => !['Admitted', 'Closed'].includes(e.stage)).length, 'purple'],
+    ['Fees still due', rs(total - paid), 'orange'], ['Present today', present + ' / ' + S.students.length, 'green']];
   return (
     <VStack gap={6}>
-      <Heading level={1}>{S.school.name}</Heading>
-      <Grid columns={{minWidth: 170}} gap={4}>
-        <Stat label="Students" value={S.students.length} />
-        <Stat label="Open enquiries" value={S.enquiries.filter(e => !['Admitted', 'Closed'].includes(e.stage)).length} />
-        <Stat label="Fees due" value={rs(due)} />
-        <Stat label="TC requests waiting" value={S.docs.filter(x => x.status === 'Requested').length} />
-        <Stat label="Present today" value={S.students.filter(s => S.att[d]?.[s.id] === 'P').length + ' of ' + S.students.length} />
-      </Grid>
-      <Text type="supporting">Sample data. The figures change as you use the other sections.</Text>
+      <div className="pagehead"><Text type="supporting">{new Date().toLocaleDateString('en-IN', {weekday: 'long', day: 'numeric', month: 'long'})}</Text><Heading level={1}>{S.school.name}</Heading></div>
+      <Grid columns={{minWidth: 200}} gap={4}>{tiles.map(([l, v, c]) => <div key={l} className={'tile ' + c}><Text type="supporting" display="block">{l}</Text><span className="num">{v}</span></div>)}</Grid>
+      <div className="two">
+        <div className="band"><Heading level={3}>Fee collection this year</Heading>
+          <span className="num">{rs(paid)}</span><Text type="supporting">collected of {rs(total)}</Text>
+          <ProgressBar label="Fees collected" isLabelHidden value={paid} max={total || 1} hasValueLabel /></div>
+        <div className="band"><Heading level={3}>Needs your attention</Heading>
+          {waiting.length + applied.length === 0 ? <Text type="supporting">Nothing is waiting.</Text> : <ul className="list">
+            {waiting.map(x => <li key={x.id}><ICert /><span>{x.type} for {x.sname}</span><Badge label="To sign" variant="info" /></li>)}
+            {applied.map(x => <li key={x.id}><IUserPlus /><span>Application from {x.name}</span><Badge label="To admit" variant="info" /></li>)}
+          </ul>}</div>
+      </div>
+      <Text type="supporting">Sample data, saved only in this browser.</Text>
     </VStack>
   );
 }

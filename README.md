@@ -6,13 +6,12 @@ This is the first version: a clickable web app with sample data saved in the bro
 
 ## What works now
 
-- Sign in by role (group admin, principal, teacher, parent, student) with a one-time email code (shown on screen in this version)
+- Sign in with a one-time email code (shown on screen in this version); the account decides the role: group admin, principal, teacher, parent or student
 - Editable level labels: each school picks Class, Standard, Grade, Semester or its own word
 - Enquiries, admissions, student records with PEN and APAAR ID
 - Fees with receipts and a sample online checkout (UPI, card, net banking)
 - Attendance by day
 - Transfer certificate and other certificate requests: parent requests, principal approves, the app signs it digitally (ECDSA P-256) and adds a QR code, and anyone can check it on the Verify page
-- English and Kannada navigation
 
 ## Run it
 
@@ -21,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Sample accounts: `admin@`, `principal@`, `teacher@`, `parent@` and `student@sample.school`.
+Sample accounts: `admin@gmail.com`, `principal@gmail.com`, `teacher@gmail.com`, `parent@gmail.com` and `student@gmail.com`. The email decides the role; there is no role picker.
 
 ## UI
 

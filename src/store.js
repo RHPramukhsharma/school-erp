@@ -1,5 +1,5 @@
 // Sample data, saved in this browser only. The live version keeps it on the school's server.
-const KEY = 'serp-v2';
+const KEY = 'serp-v3';
 export const today = () => {const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');};
 export const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 export const uid = p => p + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -7,16 +7,16 @@ export const ROLES = {group: 'Group admin', principal: 'Principal', teacher: 'Te
 export const seed = () => ({
   school: {name: 'Sample Vidya School, Mysuru', levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
   users: [
-    {email: 'admin@sample.school', role: 'group'}, {email: 'principal@sample.school', role: 'principal'},
-    {email: 'teacher@sample.school', role: 'teacher', level: '5', section: 'A'},
-    {email: 'parent@sample.school', role: 'parent'}, {email: 'student@sample.school', role: 'student'}],
+    {email: 'admin@gmail.com', role: 'group'}, {email: 'principal@gmail.com', role: 'principal'},
+    {email: 'teacher@gmail.com', role: 'teacher', level: '5', section: 'A'},
+    {email: 'parent@gmail.com', role: 'parent'}, {email: 'student@gmail.com', role: 'student'}],
   students: [
-    {id: 'S1001', name: 'Ananya Rao', level: '5', section: 'A', pen: '12345678901', apaar: '', parent: 'parent@sample.school', student: 'student@sample.school', fee: 24000, paid: 12000},
-    {id: 'S1002', name: 'Rohan Kumar', level: '5', section: 'A', pen: '12345678902', apaar: '', parent: 'rohan.parent@sample.school', fee: 24000, paid: 24000},
-    {id: 'S1003', name: 'Meera Shetty', level: '8', section: 'B', pen: '12345678903', apaar: '', parent: 'meera.parent@sample.school', fee: 30000, paid: 10000}],
+    {id: 'S1001', name: 'Ananya Rao', level: '5', section: 'A', pen: '12345678901', apaar: '', parent: 'parent@gmail.com', student: 'student@gmail.com', fee: 24000, paid: 12000},
+    {id: 'S1002', name: 'Rohan Kumar', level: '5', section: 'A', pen: '12345678902', apaar: '', parent: 'rohan.parent@example.com', fee: 24000, paid: 24000},
+    {id: 'S1003', name: 'Meera Shetty', level: '8', section: 'B', pen: '12345678903', apaar: '', parent: 'meera.parent@example.com', fee: 30000, paid: 10000}],
   enquiries: [
-    {id: 'E1', name: 'Kavya N', level: '1', contact: 'kavya.parent@sample.school', stage: 'New', date: today()},
-    {id: 'E2', name: 'Arjun S', level: '6', contact: 'arjun.parent@sample.school', stage: 'Applied', date: today()}],
+    {id: 'E1', name: 'Kavya N', level: '1', contact: 'kavya.parent@example.com', stage: 'New', date: today()},
+    {id: 'E2', name: 'Arjun S', level: '6', contact: 'arjun.parent@example.com', stage: 'Applied', date: today()}],
   att: {}, pays: [], docs: [], key: null,
 });
 export function load() {try {const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.school) return s;} catch (e) {} return seed();}

@@ -1,0 +1,224 @@
+// The API as a plain function: handle(request, deps) -> {status, body}.
+// deps = {store, signer, users, payments, now}. Swapping deps lets tests run without AWS.
+const LEVEL_WORDS = ['Class', 'Standard', 'Grade', 'Year', 'Semester', 'Batch'];
+const STAGES = ['New', 'Called', 'Visited', 'Applied', 'Admitted', 'Closed'];
+const DOC_TYPES = ['Transfer certificate', 'Bonafide certificate', 'Study certificate', 'Character certificate'];
+const ROLES = ['group', 'principal', 'teacher', 'parent', 'student'];
+const STAFF = ['group', 'principal'];
+
+class HttpError extends Error {constructor(status, msg) {super(msg); this.status = status;}}
+const fail = (s, m) => {throw new HttpError(s, m);};
+const need = (cond, msg = 'Not allowed') => {if (!cond) fail(403, msg);};
+const str = (v, max = 200) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+const id = (p, n) => p + n().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+const day = n => new Date(n()).toISOString().slice(0, 10);
+
+// The bytes that get signed. Keep the field order stable: changing it breaks old signatures.
+export const certBody = (school, d) => JSON.stringify({id: d.id, type: d.type, student: d.sname, level: d.level, pen: d.pen, issued: d.issued, school: school.name, reason: d.reason});
+
+function canSeeStudent(me, s) {
+  if (STAFF.includes(me.role)) return true;
+  if (me.role === 'teacher') return s.level === me.level && s.section === me.section;
+  if (me.role === 'parent') return s.parent === me.email;
+  if (me.role === 'student') return s.student === me.email;
+  return false;
+}
+
+export async function handle(req, deps) {
+  try {
+    return await route(req, deps);
+  } catch (e) {
+    if (e instanceof HttpError) return {status: e.status, body: {error: e.message}};
+    console.error(e);
+    return {status: 500, body: {error: 'Something went wrong'}};
+  }
+}
+
+async function route(req, {store, signer, users, payments, notify, now = Date.now}) {
+  const {method, path, body = {}, email, query = {}} = req;
+  const parts = path.replace(/^\/+|\/+$/g, '').split('/');
+  const is = (m, ...p) => method === m && parts.length === p.length && p.every((x, i) => x === '*' || x === parts[i]);
+
+  // Public routes
+  if (is('GET', 'verify', '*')) {
+    const pub = await store.getVerify(parts[1].toUpperCase());
+    if (!pub) return {status: 404, body: {valid: false, reason: 'Not found'}};
+    const school = await store.getSchool(pub.schoolId);
+    const d = await store.get(pub.schoolId, 'DOC', pub.id);
+    if (!d || d.status !== 'Issued') return {status: 404, body: {valid: false, reason: 'Not issued'}};
+    const valid = await signer.verify(certBody(school, d), d.sig);
+    return {status: 200, body: {valid, type: d.type, student: d.sname, issued: d.issued, school: school.name}};
+  }
+  if (is('POST', 'payments', 'webhook')) {
+    if (!payments) fail(404, 'Payments are not set up');
+    const evt = payments.readWebhook(req.rawBody, req.headers || {});
+    if (!evt) fail(400, 'Bad signature');
+    if (evt.captured) {
+      const order = await store.getOrder(evt.orderId);
+      if (order && order.status !== 'Paid') {
+        await store.applyPayment(order.schoolId, order.studentId, {id: evt.paymentId, amt: order.amt, date: day(now), mode: 'Online', ref: evt.paymentId, orderId: evt.orderId});
+        await store.putOrder({...order, status: 'Paid', paymentId: evt.paymentId});
+      }
+    }
+    return {status: 200, body: {ok: true}};
+  }
+
+  // Signed-in routes
+  if (!email) fail(401, 'Sign in first');
+  const me = await store.getUser(email.toLowerCase());
+  if (!me) fail(403, 'This email has no account yet. Ask your school to add you.');
+  let schoolId = me.schoolId;
+  if (me.role === 'group') {
+    schoolId = str(query.school) || me.schoolIds?.[0];
+    need(me.schoolIds?.includes(schoolId), 'Not one of your schools');
+  }
+  const school = await store.getSchool(schoolId);
+  if (!school) fail(404, 'School not found');
+  const staff = STAFF.includes(me.role);
+
+  if (is('GET', 'me')) return {status: 200, body: {me, school}};
+
+  if (is('PUT', 'school')) {
+    need(staff);
+    const levelWord = str(body.levelWord, 30);
+    if (!levelWord) fail(400, 'Level word is required');
+    const next = {...school, name: str(body.name, 120) || school.name, levelWord,
+      levels: (body.levels || []).map(x => str(x, 30)).filter(Boolean).slice(0, 40),
+      sections: (body.sections || []).map(x => str(x, 10)).filter(Boolean).slice(0, 26)};
+    await store.putSchool(next);
+    return {status: 200, body: next};
+  }
+
+  if (is('POST', 'users')) {
+    need(staff);
+    const role = str(body.role, 20), uemail = str(body.email, 200).toLowerCase();
+    need(ROLES.includes(role) && role !== 'group', 'Pick principal, teacher, parent or student');
+    need(me.role === 'group' || role !== 'principal', 'Only a group admin can add a principal');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(uemail)) fail(400, 'Enter a valid email');
+    const user = {email: uemail, role, schoolId, level: str(body.level, 30), section: str(body.section, 10)};
+    await users.create(uemail);
+    await store.putUser(user);
+    return {status: 201, body: user};
+  }
+
+  if (is('GET', 'enquiries')) {need(staff); return {status: 200, body: await store.list(schoolId, 'ENQ')};}
+  if (is('POST', 'enquiries')) {
+    need(staff);
+    const e = {id: id('E', now), name: str(body.name, 100), level: str(body.level, 30), contact: str(body.contact, 200), stage: 'New', date: day(now)};
+    if (!e.name) fail(400, 'Child’s name is required');
+    await store.put(schoolId, 'ENQ', e);
+    return {status: 201, body: e};
+  }
+  if (is('PATCH', 'enquiries', '*')) {
+    need(staff);
+    const e = await store.get(schoolId, 'ENQ', parts[1]) || fail(404, 'Enquiry not found');
+    if (!STAGES.includes(body.stage)) fail(400, 'Unknown stage');
+    e.stage = body.stage; await store.put(schoolId, 'ENQ', e);
+    return {status: 200, body: e};
+  }
+  if (is('POST', 'enquiries', '*', 'admit')) {
+    need(staff);
+    const e = await store.get(schoolId, 'ENQ', parts[1]) || fail(404, 'Enquiry not found');
+    if (e.stage === 'Admitted') fail(409, 'Already admitted');
+    const s = {id: id('S', now), name: e.name, level: e.level, section: school.sections[0] || 'A', pen: '', apaar: '', parent: e.contact.toLowerCase(), student: '', fee: Number(body.fee) > 0 ? Math.round(body.fee) : 0, paid: 0};
+    await store.put(schoolId, 'STU', s);
+    e.stage = 'Admitted'; e.studentId = s.id; await store.put(schoolId, 'ENQ', e);
+    return {status: 201, body: s};
+  }
+
+  if (is('GET', 'students')) return {status: 200, body: (await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s))};
+  if (is('PATCH', 'students', '*')) {
+    need(staff);
+    const s = await store.get(schoolId, 'STU', parts[1]) || fail(404, 'Student not found');
+    if ('apaar' in body) {const a = str(body.apaar, 12); if (a && !/^\d{12}$/.test(a)) fail(400, 'APAAR ID has 12 digits'); s.apaar = a;}
+    if ('pen' in body) {const p = str(body.pen, 11); if (p && !/^\d{11}$/.test(p)) fail(400, 'PEN has 11 digits'); s.pen = p;}
+    for (const k of ['name', 'level', 'section', 'parent', 'student']) if (k in body) s[k] = str(body[k], 200);
+    if ('fee' in body) s.fee = Math.max(0, Math.round(Number(body.fee) || 0));
+    await store.put(schoolId, 'STU', s);
+    return {status: 200, body: s};
+  }
+
+  if (is('GET', 'attendance', '*')) {
+    const rec = await store.get(schoolId, 'ATT', parts[1]) || {id: parts[1], marks: {}};
+    const seen = new Set((await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s)).map(s => s.id));
+    return {status: 200, body: {date: parts[1], marks: Object.fromEntries(Object.entries(rec.marks).filter(([k]) => seen.has(k)))}};
+  }
+  if (is('PUT', 'attendance', '*')) {
+    need(staff || me.role === 'teacher');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(parts[1])) fail(400, 'Date must be YYYY-MM-DD');
+    const mine = new Map((await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s)).map(s => [s.id, s]));
+    const rec = await store.get(schoolId, 'ATT', parts[1]) || {id: parts[1], marks: {}};
+    const absent = [];
+    for (const [sid, v] of Object.entries(body.marks || {})) {
+      need(mine.has(sid), 'Not your student');
+      if (!['P', 'A', ''].includes(v)) fail(400, 'Use P, A or empty');
+      if (v === 'A' && rec.marks[sid] !== 'A') absent.push(mine.get(sid));
+      rec.marks[sid] = v;
+    }
+    await store.put(schoolId, 'ATT', rec);
+    if (absent.length && notify) await notify(absent.map(s => ({to: s.parent, kind: 'absent', student: s.name, date: parts[1]})));
+    return {status: 200, body: rec};
+  }
+
+  if (is('POST', 'payments', 'record')) {
+    need(staff);
+    const s = await store.get(schoolId, 'STU', str(body.studentId, 40)) || fail(404, 'Student not found');
+    const amt = Math.round(Number(body.amount) || 0);
+    if (amt < 1 || amt > s.fee - s.paid) fail(400, 'Amount must be between 1 and the amount due');
+    const r = {id: id('R', now), amt, date: day(now), mode: 'Counter', ref: ''};
+    await store.applyPayment(schoolId, s.id, r);
+    return {status: 201, body: r};
+  }
+  if (is('POST', 'payments', 'order')) {
+    need(me.role === 'parent' || staff);
+    if (!payments) fail(503, 'Online payment is not set up for this school yet');
+    const s = await store.get(schoolId, 'STU', str(body.studentId, 40)) || fail(404, 'Student not found');
+    need(canSeeStudent(me, s));
+    const amt = Math.round(Number(body.amount) || 0);
+    if (amt < 1 || amt > s.fee - s.paid) fail(400, 'Amount must be between 1 and the amount due');
+    const order = await payments.createOrder({amountPaise: amt * 100, receipt: s.id});
+    await store.putOrder({orderId: order.id, schoolId, studentId: s.id, amt, status: 'Created', by: me.email});
+    return {status: 201, body: {orderId: order.id, keyId: payments.keyId, amount: amt}};
+  }
+  if (is('GET', 'payments')) {
+    const seen = new Set((await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s)).map(s => s.id));
+    return {status: 200, body: (await store.list(schoolId, 'PAY')).filter(p => seen.has(p.studentId))};
+  }
+
+  if (is('GET', 'docs')) {
+    const seen = new Set((await store.list(schoolId, 'STU')).filter(s => canSeeStudent(me, s)).map(s => s.id));
+    return {status: 200, body: (await store.list(schoolId, 'DOC')).filter(d => seen.has(d.sid))};
+  }
+  if (is('POST', 'docs')) {
+    need(me.role === 'parent' || staff);
+    const s = await store.get(schoolId, 'STU', str(body.studentId, 40)) || fail(404, 'Student not found');
+    need(canSeeStudent(me, s));
+    if (!DOC_TYPES.includes(body.type)) fail(400, 'Unknown document type');
+    const d = {id: id('TC', now), sid: s.id, sname: s.name, level: school.levelWord + ' ' + s.level, pen: s.pen, type: body.type, reason: str(body.reason, 200), reqd: day(now), status: 'Requested', by: me.email};
+    await store.put(schoolId, 'DOC', d);
+    return {status: 201, body: d};
+  }
+  if (is('POST', 'docs', '*', 'sign')) {
+    need(staff, 'Only the principal can sign');
+    const d = await store.get(schoolId, 'DOC', parts[1]) || fail(404, 'Document not found');
+    if (d.status !== 'Requested') fail(409, 'Already ' + d.status.toLowerCase());
+    const s = await store.get(schoolId, 'STU', d.sid);
+    if (d.type === 'Transfer certificate' && s && s.fee > s.paid && !body.feesDueOk) fail(409, 'Fees are due. Send feesDueOk to sign anyway.');
+    d.issued = day(now); d.signedBy = me.email;
+    d.sig = await signer.sign(certBody(school, d));
+    d.status = 'Issued';
+    await store.put(schoolId, 'DOC', d);
+    await store.putVerify({id: d.id, schoolId});
+    return {status: 200, body: d};
+  }
+  if (is('POST', 'docs', '*', 'decline')) {
+    need(staff);
+    const d = await store.get(schoolId, 'DOC', parts[1]) || fail(404, 'Document not found');
+    if (d.status !== 'Requested') fail(409, 'Already ' + d.status.toLowerCase());
+    d.status = 'Declined'; await store.put(schoolId, 'DOC', d);
+    return {status: 200, body: d};
+  }
+
+  fail(404, 'No such route');
+}
+export {LEVEL_WORDS, STAGES, DOC_TYPES};

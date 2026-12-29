@@ -1,0 +1,40 @@
+# Deploys the server to AWS Mumbai. Runs only when started by hand from the Actions tab.
+name: Deploy server
+on:
+  workflow_dispatch:
+    inputs:
+      school_name: {description: 'First school name (first deploy only)', required: false}
+      admin_email: {description: 'Group admin email (first deploy only)', required: false}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ap-south-1
+      SES_FROM: ${{ secrets.SES_FROM }}
+      RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+      RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+      RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+      - run: cd server && npm ci --omit=dev
+      - run: cd infra && npm ci
+      - run: cd infra && npx cdk bootstrap
+      - run: cd infra && npx cdk deploy --require-approval never --outputs-file outputs.json
+      - name: Create the first school and admin
+        if: ${{ inputs.admin_email != '' && inputs.school_name != '' }}
+        env:
+          SCHOOL_NAME: ${{ inputs.school_name }}
+          ADMIN_EMAIL: ${{ inputs.admin_email }}
+        run: |
+          cd server
+          export TABLE=$(node -e "console.log(require('../infra/outputs.json').SchoolErp.TableName)")
+          export USER_POOL_ID=$(node -e "console.log(require('../infra/outputs.json').SchoolErp.UserPoolId)")
+          node scripts/seed.js "$SCHOOL_NAME" "$ADMIN_EMAIL"
+      - run: cat infra/outputs.json

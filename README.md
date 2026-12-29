@@ -29,3 +29,15 @@ Built with [Astryx](https://github.com/facebook/astryx) components (React 19), f
 ## Next
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scalable backend plan (5,000 people at once), payment gateway, bus tracking and mobile app.
+
+## Server
+
+The API is in `server/` and runs on AWS Lambda in Mumbai. Run its tests with `cd server && npm test`.
+
+To deploy, add these secrets under the repo's Settings > Secrets and variables > Actions, then run **Deploy server** from the Actions tab:
+
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`: an AWS user that can deploy
+- `SES_FROM`: a sender email verified in Amazon SES (Mumbai), used for sign-in codes
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: optional, turns on online fee payment
+
+On the first run, fill in the school name and the group admin's email to create the first school.

@@ -8,6 +8,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: cd web && npm ci && npm run build
+      - run: cd mobile && npm ci && ./scripts/export-web.sh
       - run: cd server && npm ci && npm test
       - run: cd infra && npm ci && npx cdk synth -q
         env: {CDK_DEFAULT_ACCOUNT: '123456789012'}

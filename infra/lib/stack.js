@@ -70,6 +70,11 @@ export class SchoolErpStack extends Stack {
       destinationBucket: web, destinationKeyPrefix: 'app/', distribution: cdn, distributionPaths: ['/app/*'],
     });
 
+    new s3deploy.BucketDeployment(this, 'DeployMobileWeb', {
+      sources: [s3deploy.Source.asset(here('../../mobile/dist-web')), s3deploy.Source.jsonData('config.json', {apiUrl: api.apiEndpoint, clientId: client.userPoolClientId, region: this.region})],
+      destinationBucket: web, destinationKeyPrefix: 'm/', distribution: cdn, distributionPaths: ['/m/*'],
+    });
+
     new CfnOutput(this, 'WebsiteUrl', {value: 'https://' + cdn.distributionDomainName});
     new CfnOutput(this, 'ApiUrl', {value: api.apiEndpoint});
     new CfnOutput(this, 'UserPoolId', {value: pool.userPoolId});

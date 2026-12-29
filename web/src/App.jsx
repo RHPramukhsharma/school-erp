@@ -170,12 +170,27 @@ function PageHead({k, t, action}) {
   return <div className="phead"><span className="phead-ic" aria-hidden="true">{I && <I />}</span><div className="phead-t"><Heading level={1}>{t(k)}</Heading>{SUB[k] && <Text type="supporting" display="block">{SUB[k]}</Text>}</div>{action}</div>;
 }
 
+// Counts a number up from 0 when it first shows. Keeps any ₹ or "/ n" text around the number.
+function CountUp({v}) {
+  const str = String(v), m = str.match(/^(\D*)([\d,]+)(.*)$/);
+  const target = m ? +m[2].replace(/,/g, '') : 0;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!m || matchMedia('(prefers-reduced-motion: reduce)').matches) {setN(target); return;}
+    let raf, t0;
+    const step = t => {t0 = t0 || t; const p = Math.min(1, (t - t0) / 900); setN(Math.round(target * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step);};
+    raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf);
+  }, [target]);
+  if (!m) return str;
+  return m[1] + n.toLocaleString('en-IN') + m[3];
+}
+
 function Ring({value, max, label}) {
   const p = max ? Math.min(1, value / max) : 0, r = 52, c = 2 * Math.PI * r;
   return (
     <svg viewBox="0 0 128 128" className="ring" role="img" aria-label={`${label}: ${Math.round(p * 100)} percent`}>
       <circle cx="64" cy="64" r={r} className="ring-bg" />
-      <circle cx="64" cy="64" r={r} className="ring-fg" strokeDasharray={c} strokeDashoffset={c * (1 - p)} transform="rotate(-90 64 64)" />
+      <circle cx="64" cy="64" r={r} className="ring-fg" strokeDasharray={c} style={{'--off': c * (1 - p), '--len': c}} strokeDashoffset={c * (1 - p)} transform="rotate(-90 64 64)" />
       <text x="64" y="62" textAnchor="middle" className="ring-n">{Math.round(p * 100)}%</text>
       <text x="64" y="82" textAnchor="middle" className="ring-l">collected</text>
     </svg>
@@ -213,7 +228,7 @@ function Dash({S, user, go}) {
           <h1>{hello}</h1><p>{S.school.name} · {waiting.length + applied.length ? `${waiting.length + applied.length} thing${waiting.length + applied.length > 1 ? 's' : ''} need you today` : 'Nothing is waiting on you'}</p></div>
         <div className="quick">{quick.map(([l, k, I]) => <button key={k} type="button" className="qbtn" onClick={() => go(k)}><I /><span>{l}</span></button>)}</div>
       </section>
-      <div className="tiles">{tiles.map(([l, v, c, I, k]) => <button key={l} type="button" className={'tile ' + c} onClick={() => go(k)}><span className="tile-ic"><I /></span><span className="tile-l">{l}</span><span className="num">{v}</span></button>)}</div>
+      <div className="tiles">{tiles.map(([l, v, c, I, k]) => <button key={l} type="button" className={'tile ' + c} onClick={() => go(k)}><span className="tile-ic"><I /></span><span className="tile-l">{l}</span><span className="num"><CountUp v={v} /></span></button>)}</div>
       <div className="three">
         <div className="band"><div className="band-h"><Heading level={3}>Fee collection</Heading><Text type="supporting">This year</Text></div>
           <div className="ringrow"><Ring value={paid} max={total} label="Fees collected" /><div><span className="num">{rs(paid)}</span><Text type="supporting" display="block">of {rs(total)} collected</Text><Text type="supporting" display="block">{rs(total - paid)} still due</Text></div></div></div>

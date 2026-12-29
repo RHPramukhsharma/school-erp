@@ -1,8 +1,8 @@
 // Campora mobile app: for parents, students and people a campus gives access to.
 // White label: a campus on the Campus Plus plan shows its own name, logo and colour after sign-in.
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {StatusBar} from 'expo-status-bar';
-import {ActivityIndicator, Image, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {ActivityIndicator, Animated, Easing, Image, Platform, useWindowDimensions, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import Svg, {Path, Rect, Circle, SvgXml} from 'react-native-svg';
 import QRCode from 'qrcode';
 import {pickBackend} from './src/backend.js';
@@ -25,10 +25,28 @@ const P = {
 };
 const Icon = ({d, color = C.ink, size = 22}) => <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>;
 
+// Motion helpers: content rises in, cards float, presses squeeze a little.
+const ND = Platform.OS !== 'web';
+function Rise({delay = 0, children, style}) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {Animated.timing(v, {toValue: 1, duration: 600, delay, easing: Easing.out(Easing.cubic), useNativeDriver: ND}).start();}, []);
+  return <Animated.View style={[style, {opacity: v, transform: [{translateY: v.interpolate({inputRange: [0, 1], outputRange: [22, 0]})}]}]}>{children}</Animated.View>;
+}
+function Float({delay = 0, children, style}) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {const a = Animated.loop(Animated.sequence([Animated.timing(v, {toValue: 1, duration: 2200, delay, easing: Easing.inOut(Easing.sin), useNativeDriver: ND}), Animated.timing(v, {toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: ND})])); a.start(); return () => a.stop();}, []);
+  return <Animated.View style={[style, {transform: [{translateY: v.interpolate({inputRange: [0, 1], outputRange: [0, -7]})}]}]}>{children}</Animated.View>;
+}
+function Spin({children, style}) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {const a = Animated.loop(Animated.timing(v, {toValue: 1, duration: 18000, easing: Easing.linear, useNativeDriver: ND})); a.start(); return () => a.stop();}, []);
+  return <Animated.View pointerEvents="none" style={[style, {transform: [{rotate: v.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']})}, {scale: v.interpolate({inputRange: [0, .5, 1], outputRange: [1, 1.15, 1]})}]}]}>{children}</Animated.View>;
+}
+
 function Btn({label, onPress, kind = 'primary', busy, disabled}) {
   const st = kind === 'primary' ? [s.btnP, {backgroundColor: C.brand}] : kind === 'dark' ? s.btnD : s.btnG;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} disabled={busy || disabled} style={({pressed}) => [s.btn, st, (pressed || disabled) && {opacity: .75}]}>
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={busy || disabled} style={({pressed}) => [s.btn, st, disabled && {opacity: .75}, pressed && {opacity: .85, transform: [{scale: .97}]}]}>
       {busy ? <ActivityIndicator color={kind === 'ghost' ? C.brand : C.white} /> : <Text style={[s.btnT, kind === 'ghost' && {color: C.brand}]}>{label}</Text>}
     </Pressable>
   );
@@ -63,7 +81,7 @@ export default function App() {
       <View style={[s.top, {backgroundColor: C.brand}]}><View style={s.row}><View style={[s.row, {gap: 10, justifyContent: 'flex-start', flex: 1}]}>{wl && (wl.logo ? <Image source={{uri: wl.logo}} style={s.logo} accessibilityIgnoresInvertColors /> : <View style={s.logoMark}><Text style={[s.logoT, {color: C.brand}]}>{(wl.short || S.school.name).slice(0, 4)}</Text></View>)}<Text style={s.topSmall} numberOfLines={1}>{S.school.name}</Text></View>{user.role === 'parent' && <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => setTab('me')} style={s.meBtn}><Icon d={P.user} color={C.white} /></Pressable>}</View><Text style={s.topBig}>{tab === 'home' ? 'Hello' : (TABS.find(x => x[0] === tab) || ['', 'Profile'])[1]}</Text></View>
       <ScrollView contentContainerStyle={s.body}>
         {err ? <Card style={{borderColor: '#f5c2b8', backgroundColor: '#fff4f1'}}><Text style={{color: C.warn}}>{err}</Text></Card> : null}
-        <Screen {...props} go={setTab} signOut={() => {be.signOut(); setUser(null); setS(null);}} />
+        <Rise key={tab} style={{gap: 14}}><Screen {...props} go={setTab} signOut={() => {be.signOut(); setUser(null); setS(null);}} /></Rise>
       </ScrollView>
       <View style={s.tabs} accessibilityRole="tablist">
         {TABS.map(([k, label, d]) => <Pressable key={k} accessibilityRole="tab" accessibilityState={{selected: tab === k}} onPress={() => {setErr(''); setTab(k);}} style={s.tab}><Icon d={d} color={tab === k ? C.brand : C.mute} /><Text style={[s.tabT, tab === k && {color: C.brand, fontWeight: '700'}]}>{label}</Text></Pressable>)}
@@ -87,45 +105,49 @@ function SignIn({be, onIn}) {
     catch (x) {setErr(x.message);} finally {setBusy(false);}
   };
   const roleName = {parent: 'Parent', student: 'Student'};
+  const {width} = useWindowDimensions(), wide = width >= 760;
+  const hero = (
+    <View style={[s.authHero, wide && s.authHeroWide]}>
+      <Spin style={[s.blob, {width: 280, height: 280, top: -100, right: -80, backgroundColor: 'rgba(255,255,255,.12)', borderRadius: 90}]} />
+      <Spin style={[s.blob, {width: 200, height: 200, bottom: -70, left: -60, backgroundColor: 'rgba(255,200,61,.2)', borderRadius: 70}]} />
+      <View style={[s.wrap, wide && {maxWidth: 520}]}>
+        <Rise><View style={[s.row, {gap: 10, justifyContent: 'flex-start'}]}><View style={s.mark}><Text style={s.markT}>C</Text></View><Text style={s.brandT}>Campora</Text></View></Rise>
+        <Rise delay={90}><Text style={[s.heroT, {marginTop: 22}, wide && {fontSize: 46, lineHeight: 52}]}>Your child’s school day,{'\n'}<Text style={{color: C.sun}}>in your pocket.</Text></Text></Rise>
+        <Rise delay={180}><Text style={[s.heroP, {marginTop: 10}]}>Homework, fees, attendance, the bus and certificates, from the school or college your child goes to.</Text></Rise>
+        <View style={s.peek}>
+          {[['Homework due', '2 today', C.ink], ['Bus', '2 stops away', C.ink], ['Fees', 'Paid', C.ok]].map(([a, b, c], i) =>
+            <Rise key={a} delay={260 + i * 90} style={{flex: 1}}><Float delay={i * 500} style={s.peekCard}><Text style={s.peekS}>{a}</Text><Text style={[s.peekB, {color: c}]}>{b}</Text></Float></Rise>)}
+        </View>
+      </View>
+    </View>
+  );
+  const card = (
+    <Rise delay={220} style={[s.wrap, wide ? {paddingHorizontal: 32} : {marginTop: -28, paddingHorizontal: 16, paddingBottom: 32}]}>
+      <View style={s.authCard}>
+        <Text style={s.h2}>Sign in</Text>
+        <Text style={[s.mute, {marginBottom: 14}]}>Use the email your school gave access to. We’ll send a one-time code.</Text>
+        <Text style={s.label} nativeID="em">Email</Text>
+        <TextInput accessibilityLabelledBy="em" style={s.input} value={email} onChangeText={v => {setEmail(v); setPending(null);}} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@example.com" placeholderTextColor="#9aa1c0" onSubmitEditing={() => send()} />
+        {!pending && <Btn label="Send code" onPress={() => send()} busy={busy} />}
+        {pending && <Rise>
+          <View style={s.codeBox}><Text style={{color: C.ink}}>{pending.demoCode ? <>Your sample code is <Text style={{fontWeight: '800', letterSpacing: 3, color: C.brand}}>{pending.demoCode}</Text></> : 'We emailed you a 6-digit code.'}</Text></View>
+          <Text style={s.label} nativeID="cd">6-digit code</Text>
+          <TextInput accessibilityLabelledBy="cd" style={s.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="123456" placeholderTextColor="#9aa1c0" onSubmitEditing={go} autoFocus />
+          <Btn label="Sign in" onPress={go} busy={busy} />
+          <Btn label="Send a new code" kind="ghost" onPress={() => send()} />
+        </Rise>}
+        {err ? <View style={s.errBox}><Text style={{color: '#9f1d14'}}>{err}</Text></View> : null}
+        {be.mode === 'demo' && !pending && <View style={{marginTop: 18, gap: 8}}><Text style={s.mute}>Try a sample account</Text>
+          {be.sampleUsers().filter(u => FAMILY.includes(u.role)).map(u => <Pressable key={u.email} accessibilityRole="button" onPress={() => {setEmail(u.email); send(u.email);}} style={({pressed}) => [s.sample, pressed && {transform: [{scale: .98}], borderColor: C.brand}]}><Text style={{fontWeight: '700', color: C.ink}}>{roleName[u.role]}</Text><Text style={{color: C.mute}}>{u.email}</Text></Pressable>)}</View>}
+      </View>
+      <Text style={[s.mute, {textAlign: 'center', marginTop: 16}]}>School staff sign in on the Campora web app.</Text>
+    </Rise>
+  );
   return (
     <SafeAreaView style={[s.app, {backgroundColor: '#f4f6fb'}]}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{flexGrow: 1}}>
-        <View style={s.authHero}>
-          <View style={[s.blob, {width: 260, height: 260, top: -90, right: -70, backgroundColor: 'rgba(255,255,255,.12)'}]} />
-          <View style={[s.blob, {width: 180, height: 180, bottom: -60, left: -50, backgroundColor: 'rgba(255,200,61,.18)'}]} />
-          <View style={s.wrap}>
-            <View style={[s.row, {gap: 10, justifyContent: 'flex-start'}]}><View style={s.mark}><Text style={s.markT}>C</Text></View><Text style={s.brandT}>Campora</Text></View>
-            <Text style={[s.heroT, {marginTop: 22}]}>Your child’s school day,{'\n'}<Text style={{color: C.sun}}>in your pocket.</Text></Text>
-            <Text style={[s.heroP, {marginTop: 10}]}>Homework, fees, attendance, the bus and certificates, from the school or college your child goes to.</Text>
-            <View style={s.peek}>
-              <View style={s.peekCard}><Text style={s.peekS}>Homework due</Text><Text style={s.peekB}>2 today</Text></View>
-              <View style={s.peekCard}><Text style={s.peekS}>Bus</Text><Text style={s.peekB}>2 stops away</Text></View>
-              <View style={s.peekCard}><Text style={s.peekS}>Fees</Text><Text style={[s.peekB, {color: C.ok}]}>Paid</Text></View>
-            </View>
-          </View>
-        </View>
-        <View style={[s.wrap, {marginTop: -28, paddingHorizontal: 16, paddingBottom: 32}]}>
-          <View style={s.authCard}>
-            <Text style={s.h2}>Sign in</Text>
-            <Text style={[s.mute, {marginBottom: 14}]}>Use the email your school gave access to. We’ll send a one-time code.</Text>
-            <Text style={s.label} nativeID="em">Email</Text>
-            <TextInput accessibilityLabelledBy="em" style={s.input} value={email} onChangeText={v => {setEmail(v); setPending(null);}} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@example.com" placeholderTextColor="#9aa1c0" onSubmitEditing={() => send()} />
-            {!pending && <Btn label="Send code" onPress={() => send()} busy={busy} />}
-            {pending && <>
-              <View style={s.codeBox}><Text style={{color: C.ink}}>{pending.demoCode ? <>Your sample code is <Text style={{fontWeight: '800', letterSpacing: 3, color: C.brand}}>{pending.demoCode}</Text></> : 'We emailed you a 6-digit code.'}</Text></View>
-              <Text style={s.label} nativeID="cd">6-digit code</Text>
-              <TextInput accessibilityLabelledBy="cd" style={s.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="123456" placeholderTextColor="#9aa1c0" onSubmitEditing={go} autoFocus />
-              <Btn label="Sign in" onPress={go} busy={busy} />
-              <Btn label="Send a new code" kind="ghost" onPress={() => send()} />
-            </>}
-            {err ? <View style={s.errBox}><Text style={{color: '#9f1d14'}}>{err}</Text></View> : null}
-            {be.mode === 'demo' && !pending && <View style={{marginTop: 18, gap: 8}}><Text style={s.mute}>Try a sample account</Text>
-              {be.sampleUsers().filter(u => FAMILY.includes(u.role)).map(u => <Pressable key={u.email} accessibilityRole="button" onPress={() => {setEmail(u.email); send(u.email);}} style={({pressed}) => [s.sample, pressed && {opacity: .7}]}><Text style={{fontWeight: '700', color: C.ink}}>{roleName[u.role]}</Text><Text style={{color: C.mute}}>{u.email}</Text></Pressable>)}</View>}
-          </View>
-          <Text style={[s.mute, {textAlign: 'center', marginTop: 16}]}>School staff sign in on the Campora web app.</Text>
-        </View>
-      </ScrollView>
+      {wide ? <View style={{flex: 1, flexDirection: 'row'}}>{hero}<ScrollView style={{flex: 1}} contentContainerStyle={{flexGrow: 1, justifyContent: 'center', paddingVertical: 32}}>{card}</ScrollView></View>
+        : <ScrollView contentContainerStyle={{flexGrow: 1}}>{hero}{card}</ScrollView>}
     </SafeAreaView>
   );
 }
@@ -285,6 +307,7 @@ const s = StyleSheet.create({
   heroP: {color: '#cdd3ff', fontSize: 16, lineHeight: 23},
   authHero: {backgroundColor: C.brand, overflow: 'hidden', paddingTop: Platform.OS === 'android' ? 44 : 28, paddingBottom: 56, paddingHorizontal: 22, borderBottomLeftRadius: 32, borderBottomRightRadius: 32},
   blob: {position: 'absolute', borderRadius: 999},
+  authHeroWide: {flex: 1.1, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, justifyContent: 'center', paddingHorizontal: 56, paddingBottom: 40},
   wrap: {width: '100%', maxWidth: 480, alignSelf: 'center'},
   peek: {flexDirection: 'row', gap: 8, marginTop: 22},
   peekCard: {flex: 1, backgroundColor: 'rgba(255,255,255,.95)', borderRadius: 14, padding: 10},

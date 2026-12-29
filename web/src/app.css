@@ -187,3 +187,42 @@ html[data-astryx-theme],html [data-astryx-theme]{--color-accent:var(--brand)!imp
 .helpfab:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--brand)}
 .inlink{color:var(--brand);font-weight:600}
 @media(max-width:600px){.prof-t{display:none}.prof-btn{padding:5px 10px 5px 5px}}
+
+/* Motion */
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes drift{0%{background-position:0% 0%}50%{background-position:100% 60%}100%{background-position:0% 0%}}
+@keyframes ringin{from{stroke-dashoffset:var(--len)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes shine{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(260%) skewX(-20deg)}}
+.page>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+.dash>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.dash>*:nth-child(2){animation-delay:.08s}.dash>*:nth-child(3){animation-delay:.16s}.dash>*:nth-child(4){animation-delay:.24s}.dash>*:nth-child(5){animation-delay:.3s}
+.tiles>.tile{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+.tiles>.tile:nth-child(1){animation-delay:.1s}.tiles>.tile:nth-child(2){animation-delay:.17s}.tiles>.tile:nth-child(3){animation-delay:.24s}.tiles>.tile:nth-child(4){animation-delay:.31s}
+.tile{position:relative;overflow:hidden}
+.tile::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,#ffffff8c,transparent);transform:translateX(-120%) skewX(-20deg);pointer-events:none}
+.tile:hover::after{animation:shine .8s ease}
+.tile:hover .tile-ic{transform:scale(1.1) rotate(-6deg)}
+.tile-ic{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.hero-card{background-size:200% 200%;animation:rise .6s cubic-bezier(.2,.7,.2,1) both,drift 14s ease-in-out infinite}
+.qbtn{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.qbtn:nth-child(1){animation-delay:.15s}.qbtn:nth-child(2){animation-delay:.22s}.qbtn:nth-child(3){animation-delay:.29s}.qbtn:nth-child(4){animation-delay:.36s}
+.ring-fg{animation:ringin 1.2s cubic-bezier(.2,.7,.2,1) .3s both}
+.wk-bar i{transform-origin:bottom;animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+.wk:nth-child(2) i{animation-delay:.05s}.wk:nth-child(3) i{animation-delay:.1s}.wk:nth-child(4) i{animation-delay:.15s}.wk:nth-child(5) i{animation-delay:.2s}.wk:nth-child(6) i{animation-delay:.25s}.wk:nth-child(7) i{animation-delay:.3s}
+.band{transition:box-shadow .25s,transform .25s}
+.band:hover{box-shadow:0 2px 4px #0f14300d,0 18px 40px #0f14301a}
+.list li{transition:background .2s;border-radius:12px}
+.list li:hover{background:color-mix(in srgb,var(--brand) 5%,transparent)}
+.phead-ic{animation:rise .5s cubic-bezier(.3,1.5,.5,1) both}
+.helpfab{animation:rise .5s .6s both;transition:transform .2s}
+.auth-side>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.auth-side>.auth-copy{animation-delay:.1s}.auth-side>.auth-cards{animation-delay:.25s}
+.auth-side{background-size:160% 160%;animation:drift 16s ease-in-out infinite}
+.auth .form-card{animation:rise .7s .15s cubic-bezier(.2,.7,.2,1) both}
+.auth-points li{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.auth-points li:nth-child(1){animation-delay:.3s}.auth-points li:nth-child(2){animation-delay:.4s}.auth-points li:nth-child(3){animation-delay:.5s}
+.auth .chip{transition:transform .15s,border-color .15s,background .15s}
+.auth .chip:hover{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){.page>*,.dash>*,.tiles>.tile,.hero-card,.qbtn,.ring-fg,.wk-bar i,.phead-ic,.helpfab,.auth-side,.auth-side>*,.auth .form-card,.auth-points li{animation:none!important}}

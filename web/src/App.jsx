@@ -1,6 +1,4 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
-import * as THREE from 'three';
-import {mountGlossy} from './glossy.js';
 import QRCode from 'qrcode';
 import {
   AppShell, SideNav, SideNavItem, SideNavSection, Heading, Text, Button, TextInput, Selector, Table, Badge, Banner,
@@ -66,11 +64,6 @@ export default function App() {
     <Page {...props} /></div></AppShell>;
 }
 
-function Glossy() {
-  const ref = useRef(null);
-  useEffect(() => mountGlossy(ref.current, THREE), []);
-  return <canvas ref={ref} className="glossy" aria-hidden="true" />;
-}
 
 function Login({be, onIn, onVerify}) {
   const [b, setB] = useState(null);
@@ -92,34 +85,48 @@ function Login({be, onIn, onVerify}) {
       await onIn(u);
     } catch (x) {setErr(x.message);} finally {setBusy(false);}
   };
+  const name = b ? b.name : PRODUCT;
   return (
-    <div className="login">
-      <div className="panel">
-        <section className="intro">
-          <div className="intro-top"><Mark b={b} /><Text type="label">{b ? b.name : PRODUCT}</Text></div>
-          {b ? <h1>Welcome to<br /><span>{b.name}</span></h1> : <h1>Run your campus,<br /><span>all in one place.</span></h1>}
-          <p>{b ? `The office and staff portal for ${b.name}: admissions, fees, attendance, homework and verified certificates.` : 'Admissions, fees, attendance, homework and verified certificates for schools, colleges and universities. This web app is for admins, principals, office staff and teachers.'}</p>
-        </section>
+    <div className="auth">
+      <aside className="auth-side">
+        <div className="auth-grid" aria-hidden="true" />
+        <div className="auth-top"><Mark b={b} big /><span>{name}</span></div>
+        <div className="auth-copy">
+          <h1>{b ? <>Welcome to<br />{b.name}</> : <>Run your campus,<br />all in one place.</>}</h1>
+          <p>{b ? 'The office and staff portal for admissions, fees, attendance, homework and verified certificates.' : 'Admissions, fees, attendance, homework and verified certificates for schools, colleges and universities.'}</p>
+          <ul className="auth-points">
+            <li><span><IWallet /></span>Fees and receipts in one place</li>
+            <li><span><ICheck /></span>Attendance in a few taps, parents told at once</li>
+            <li><span><ICert /></span>TCs signed digitally, checked by QR</li>
+          </ul>
+        </div>
+        <div className="auth-cards" aria-hidden="true">
+          <div className="fc fc1"><small>Fees collected</small><b>₹46,000</b><i><em style={{width: '59%'}} /></i></div>
+          <div className="fc fc2"><small>Present today</small><b>1,284</b><span>of 1,310 students</span></div>
+          <div className="fc fc3"><small>Certificate</small><b>Verified</b><span>QR checked just now</span></div>
+        </div>
+      </aside>
+      <main className="auth-main">
         <section className="form-card">
           <VStack gap={5}>
-            <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Enter your work email and we’ll send you a one-time code.</Text></VStack>
-            <TextInput label="Email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@campus.in" />
+            <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Use your work email. We’ll send you a one-time code, no password needed.</Text></VStack>
+            <TextInput label="Work email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@campus.in" />
             {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" isLoading={busy} onClick={() => send()} />}
             {pending && <>
-              <Text type="supporting">{pending.demoCode ? <>Signing in as {ROLES[pending.role]}. Sample code: <b>{pending.demoCode}</b> (the live app emails it).</> : 'We emailed you a 6-digit code. It lasts a few minutes.'}</Text>
-              <TextInput label="Code" value={code} onChange={setCode} inputMode="numeric" onEnter={go} hasAutoFocus placeholder="6 digits" />
+              <div className="codebox">{pending.demoCode ? <>Signing in as <b>{ROLES[pending.role]}</b>. Your sample code is <b className="code">{pending.demoCode}</b></> : 'We emailed you a 6-digit code. It lasts a few minutes.'}</div>
+              <TextInput label="6-digit code" value={code} onChange={setCode} inputMode="numeric" onEnter={go} hasAutoFocus placeholder="123456" />
               <Button label="Sign in" variant="primary" size="lg" width="100%" isLoading={busy} onClick={go} />
               <Button label="Send a new code" variant="ghost" onClick={() => send()} />
             </>}
-            {err && <Text color="secondary" display="block">{err}</Text>}
-            {be.mode === 'demo' && <div className="samples"><Text type="supporting" display="block">Sample accounts</Text>
-              <div className="chips">{be.sampleUsers().filter(u => !['parent', 'student'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}>{u.email}</button>)}</div></div>}
+            {err && <div className="errbox" role="alert">{err}</div>}
+            {be.mode === 'demo' && !pending && <div className="samples"><Text type="supporting" display="block">Try a sample account</Text>
+              <div className="chips">{be.sampleUsers().filter(u => !['parent', 'student'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}><b>{ROLES[u.role]}</b><span>{u.email}</span></button>)}</div></div>}
             <div className="rule" />
             <Button label="Verify a certificate" variant="secondary" icon={<IShield />} onClick={onVerify} />
+            <Text type="supporting" display="block">Parents and students sign in on the {PRODUCT} mobile app.</Text>
           </VStack>
         </section>
-        <Glossy />
-      </div>
+      </main>
     </div>
   );
 }

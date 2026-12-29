@@ -1,0 +1,255 @@
+// School ERP mobile app: for parents, students and people a school gives access to.
+import {useEffect, useMemo, useState} from 'react';
+import {StatusBar} from 'expo-status-bar';
+import {ActivityIndicator, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import Svg, {Path, Rect, Circle, SvgXml} from 'react-native-svg';
+import QRCode from 'qrcode';
+import {pickBackend} from './src/backend.js';
+import {rs, today} from './src/store.js';
+
+const C = {brand: '#2337e0', deep: '#18206a', ink: '#0d1130', mute: '#5b6386', line: '#e3e7f8', soft: '#f3f5ff', sun: '#ffc83d', ok: '#0b7a3b', warn: '#c2410c', white: '#fff'};
+const FAMILY = ['parent', 'student'];
+const DOC_TYPES = ['Transfer certificate', 'Bonafide certificate', 'Study certificate', 'Character certificate'];
+
+const P = {
+  home: 'M3.5 10.5 12 3.5l8.5 7M5.5 9v11h13V9M10 20v-5.5h4V20',
+  wallet: 'M3 6h18v13H3zM3 9.5h18M16.5 14h1.5',
+  check: 'M3.5 4.5h17v16h-17zM3.5 9h17M8 2.5v4M16 2.5v4M8.5 14.5l2.3 2.3 4.7-4.6',
+  cert: 'M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 14.5h5',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+  bus: 'M4 4h16v13H4zM4 11h16M8 20v-3M16 20v-3',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
+};
+const Icon = ({d, color = C.ink, size = 22}) => <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>;
+
+function Btn({label, onPress, kind = 'primary', busy, disabled}) {
+  const st = kind === 'primary' ? s.btnP : kind === 'dark' ? s.btnD : s.btnG;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={busy || disabled} style={({pressed}) => [s.btn, st, (pressed || disabled) && {opacity: .75}]}>
+      {busy ? <ActivityIndicator color={kind === 'ghost' ? C.brand : C.white} /> : <Text style={[s.btnT, kind === 'ghost' && {color: C.brand}]}>{label}</Text>}
+    </Pressable>
+  );
+}
+const Card = ({children, style}) => <View style={[s.card, style]}>{children}</View>;
+
+export default function App() {
+  const [be, setBe] = useState(null);
+  const [user, setUser] = useState(null);
+  const [S, setS] = useState(null);
+  const [tab, setTab] = useState('home');
+  const [err, setErr] = useState('');
+  useEffect(() => {pickBackend().then(async b => {setBe(b); const u = b.resume ? await b.resume() : null; if (u && FAMILY.includes(u.role)) {setUser(u); setS(await withDays(b));}});}, []);
+  const withDays = async b => {
+    const days = [...Array(14)].map((_, i) => {const d = new Date(); d.setDate(d.getDate() - i); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');});
+    await b.loadDays(days.slice(1)); return b.load();
+  };
+  const act = async fn => {setErr(''); try {await fn(be); setS(await be.load());} catch (e) {setErr(e.message || 'Something went wrong');}};
+  if (!be) return <View style={s.center}><ActivityIndicator color={C.brand} /></View>;
+  if (!user || !S) return <SignIn be={be} onIn={async u => {setUser(u); setS(await withDays(be)); setTab('home');}} />;
+
+  const kids = S.students.filter(k => user.role === 'parent' ? k.parent === user.email : k.student === user.email);
+  const props = {S, kids, user, act, be};
+  const Screen = {home: Home, fees: Fees, att: Attendance, docs: Docs, me: Me}[tab];
+  return (
+    <SafeAreaView style={s.app}>
+      <StatusBar style="light" />
+      <View style={s.top}><Text style={s.topSmall}>{S.school.name}</Text><Text style={s.topBig}>{tab === 'home' ? 'Hello' : TABS.find(x => x[0] === tab)[1]}</Text></View>
+      <ScrollView contentContainerStyle={s.body}>
+        {err ? <Card style={{borderColor: '#f5c2b8', backgroundColor: '#fff4f1'}}><Text style={{color: C.warn}}>{err}</Text></Card> : null}
+        <Screen {...props} go={setTab} signOut={() => {be.signOut(); setUser(null); setS(null);}} />
+      </ScrollView>
+      <View style={s.tabs} accessibilityRole="tablist">
+        {TABS.map(([k, label, d]) => <Pressable key={k} accessibilityRole="tab" accessibilityState={{selected: tab === k}} onPress={() => {setErr(''); setTab(k);}} style={s.tab}><Icon d={d} color={tab === k ? C.brand : C.mute} /><Text style={[s.tabT, tab === k && {color: C.brand, fontWeight: '700'}]}>{label}</Text></Pressable>)}
+      </View>
+    </SafeAreaView>
+  );
+}
+const TABS = [['home', 'Home', P.home], ['fees', 'Fees', P.wallet], ['att', 'Attendance', P.check], ['docs', 'Documents', P.cert], ['me', 'Profile', P.user]];
+
+function SignIn({be, onIn}) {
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [pending, setPending] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const send = async (e = email) => {setErr(''); setBusy(true); try {setPending(await be.startSignIn(e)); setCode('');} catch (x) {setErr(x.message);} finally {setBusy(false);}};
+  const go = async () => {
+    setErr(''); setBusy(true);
+    try {const u = await be.finishSignIn(email, code); if (!FAMILY.includes(u.role)) {be.signOut(); setPending(null); setErr('This app is for parents and students. School staff sign in on the web app.'); return;} await onIn(u);}
+    catch (x) {setErr(x.message);} finally {setBusy(false);}
+  };
+  return (
+    <SafeAreaView style={[s.app, {backgroundColor: C.deep}]}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={{flexGrow: 1, justifyContent: 'flex-end'}}>
+        <View style={s.hero}>
+          <View style={s.mark}><Text style={s.markT}>S</Text></View>
+          <Text style={s.heroT}>Your child’s school day,{'\n'}<Text style={{color: C.sun}}>in your pocket.</Text></Text>
+          <Text style={s.heroP}>Fees, attendance, the school bus and certificates. Use the email your school gave access to.</Text>
+        </View>
+        <View style={s.sheet}>
+          <Text style={s.h2}>Sign in</Text>
+          <Text style={s.label} nativeID="em">Email</Text>
+          <TextInput accessibilityLabelledBy="em" style={s.input} value={email} onChangeText={v => {setEmail(v); setPending(null);}} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@example.com" placeholderTextColor="#9aa1c0" onSubmitEditing={() => send()} />
+          {!pending && <Btn label="Send code" onPress={() => send()} busy={busy} />}
+          {pending && <>
+            <Text style={s.mute}>{pending.demoCode ? `Sample code: ${pending.demoCode}. The live app emails it.` : 'We emailed you a 6-digit code.'}</Text>
+            <Text style={s.label} nativeID="cd">Code</Text>
+            <TextInput accessibilityLabelledBy="cd" style={s.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="6 digits" placeholderTextColor="#9aa1c0" onSubmitEditing={go} autoFocus />
+            <Btn label="Sign in" onPress={go} busy={busy} />
+            <Btn label="Send a new code" kind="ghost" onPress={() => send()} />
+          </>}
+          {err ? <Text style={{color: C.warn, marginTop: 8}}>{err}</Text> : null}
+          {be.mode === 'demo' && <View style={{marginTop: 18}}><Text style={s.mute}>Sample accounts</Text><View style={s.chips}>{be.sampleUsers().filter(u => FAMILY.includes(u.role)).map(u => <Pressable key={u.email} onPress={() => {setEmail(u.email); send(u.email);}} style={s.chip}><Text style={{color: C.brand}}>{u.email}</Text></Pressable>)}</View></View>}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Home({S, kids, user, go}) {
+  const d = today();
+  if (!kids.length) return <Card><Text style={s.h3}>No child is linked yet</Text><Text style={s.mute}>Ask your school office to link your child to {user.email}.</Text></Card>;
+  return kids.map(k => {
+    const due = k.fee - k.paid, mark = S.att[d]?.[k.id], docs = S.docs.filter(x => x.sid === k.id);
+    return (
+      <View key={k.id} style={{gap: 12}}>
+        <View style={s.kid}><View style={s.avatar}><Text style={s.avatarT}>{k.name.slice(0, 1)}</Text></View><View style={{flex: 1}}><Text style={s.kidName}>{k.name}</Text><Text style={s.kidSub}>{S.school.levelWord} {k.level} {k.section} · ID {k.id}</Text></View></View>
+        <View style={s.grid}>
+          <Pressable style={[s.tile, {backgroundColor: due > 0 ? '#fff1e6' : '#e8f7ee'}]} onPress={() => go('fees')}><Icon d={P.wallet} color={due > 0 ? C.warn : C.ok} /><Text style={s.tileL}>Fees due</Text><Text style={s.tileV}>{due > 0 ? rs(due) : 'Cleared'}</Text></Pressable>
+          <Pressable style={[s.tile, {backgroundColor: '#eef1ff'}]} onPress={() => go('att')}><Icon d={P.check} color={C.brand} /><Text style={s.tileL}>Today</Text><Text style={s.tileV}>{mark === 'P' ? 'Present' : mark === 'A' ? 'Absent' : 'Not marked'}</Text></Pressable>
+          <Pressable style={[s.tile, {backgroundColor: '#fff8e1'}]}><Icon d={P.bus} color="#a16207" /><Text style={s.tileL}>School bus</Text><Text style={s.tileV}>Coming soon</Text></Pressable>
+          <Pressable style={[s.tile, {backgroundColor: '#f4ecff'}]} onPress={() => go('docs')}><Icon d={P.cert} color="#7c3aed" /><Text style={s.tileL}>Documents</Text><Text style={s.tileV}>{docs.filter(x => x.status === 'Issued').length} issued</Text></Pressable>
+        </View>
+      </View>
+    );
+  });
+}
+
+function Fees({S, kids, act, be}) {
+  const [busy, setBusy] = useState('');
+  const pays = S.pays.filter(p => kids.some(k => k.id === p.sid));
+  return (
+    <View style={{gap: 12}}>
+      {kids.map(k => {const due = k.fee - k.paid; return (
+        <Card key={k.id}>
+          <Text style={s.h3}>{k.name}</Text>
+          <View style={s.row}><Text style={s.mute}>Total for the year</Text><Text style={s.num}>{rs(k.fee)}</Text></View>
+          <View style={s.row}><Text style={s.mute}>Paid</Text><Text style={s.num}>{rs(k.paid)}</Text></View>
+          <View style={s.bar}><View style={[s.barIn, {width: (k.fee ? Math.min(100, k.paid / k.fee * 100) : 100) + '%'}]} /></View>
+          <View style={s.row}><Text style={[s.h3, {marginBottom: 0}]}>Due</Text><Text style={[s.num, {color: due > 0 ? C.warn : C.ok, fontSize: 22}]}>{due > 0 ? rs(due) : 'Cleared'}</Text></View>
+          {due > 0 && <Btn label={'Pay ' + rs(due)} busy={busy === k.id} onPress={async () => {setBusy(k.id); await act(b => b.payOnline(k.id, due, 'upi')); setBusy('');}} />}
+          {due > 0 && be.mode === 'demo' && <Text style={s.mute}>Sample only, no money moves.</Text>}
+        </Card>);})}
+      <Text style={s.h3}>Receipts</Text>
+      {pays.length ? pays.map(p => <Card key={p.id}><View style={s.row}><View><Text style={s.strong}>{p.name}</Text><Text style={s.mute}>{p.date} · {p.mode}</Text></View><Text style={s.num}>{rs(p.amt)}</Text></View></Card>) : <Text style={s.mute}>No receipts yet.</Text>}
+    </View>
+  );
+}
+
+function Attendance({S, kids}) {
+  const days = Object.keys(S.att).sort().reverse().slice(0, 14);
+  return kids.map(k => {
+    const pr = days.filter(d => S.att[d][k.id] === 'P').length, ab = days.filter(d => S.att[d][k.id] === 'A').length;
+    return (
+      <Card key={k.id}>
+        <Text style={s.h3}>{k.name}</Text>
+        <View style={[s.row, {marginBottom: 12}]}><View style={s.pill}><Text style={[s.pillT, {color: C.ok}]}>{pr} present</Text></View><View style={s.pill}><Text style={[s.pillT, {color: C.warn}]}>{ab} absent</Text></View></View>
+        {days.length ? days.map(d => {const m = S.att[d][k.id]; return <View key={d} style={s.line}><Text style={s.strong}>{new Date(d + 'T00:00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric', month: 'short'})}</Text><Text style={{color: m === 'P' ? C.ok : m === 'A' ? C.warn : C.mute}}>{m === 'P' ? 'Present' : m === 'A' ? 'Absent' : 'Not marked'}</Text></View>;}) : <Text style={s.mute}>No days marked yet.</Text>}
+      </Card>
+    );
+  });
+}
+
+function QR({text}) {
+  const [xml, setXml] = useState('');
+  useEffect(() => {QRCode.toString(text, {type: 'svg', margin: 1}).then(setXml).catch(() => setXml(''));}, [text]);
+  return xml ? <SvgXml xml={xml} width={120} height={120} /> : null;
+}
+
+function Docs({S, kids, user, act}) {
+  const [sid, setSid] = useState(kids[0]?.id);
+  const [type, setType] = useState(DOC_TYPES[0]);
+  const [reason, setReason] = useState('');
+  const [open, setOpen] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const docs = S.docs.filter(d => kids.some(k => k.id === d.sid));
+  return (
+    <View style={{gap: 12}}>
+      {user.role === 'parent' && kids.length > 0 && <Card>
+        <Text style={s.h3}>Request a document</Text>
+        {kids.length > 1 && <><Text style={s.label}>Child</Text><View style={s.chips}>{kids.map(k => <Pressable key={k.id} onPress={() => setSid(k.id)} style={[s.chip, sid === k.id && s.chipOn]} accessibilityState={{selected: sid === k.id}}><Text style={{color: sid === k.id ? C.white : C.brand}}>{k.name}</Text></Pressable>)}</View></>}
+        <Text style={s.label}>Document</Text>
+        <View style={s.chips}>{DOC_TYPES.map(t => <Pressable key={t} onPress={() => setType(t)} style={[s.chip, type === t && s.chipOn]} accessibilityState={{selected: type === t}}><Text style={{color: type === t ? C.white : C.brand}}>{t}</Text></Pressable>)}</View>
+        <Text style={s.label} nativeID="rs">Reason (optional)</Text>
+        <TextInput accessibilityLabelledBy="rs" style={s.input} value={reason} onChangeText={setReason} placeholder="For example, moving to Bengaluru" placeholderTextColor="#9aa1c0" />
+        <Btn label="Send request" busy={busy} onPress={async () => {setBusy(true); await act(b => b.requestDoc(sid, type, reason.trim())); setReason(''); setBusy(false);}} />
+      </Card>}
+      {docs.length ? docs.map(d => (
+        <Card key={d.id}>
+          <View style={s.row}><View style={{flex: 1}}><Text style={s.strong}>{d.type}</Text><Text style={s.mute}>{d.sname} · {d.id}</Text></View>
+            <View style={[s.pill, {backgroundColor: d.status === 'Issued' ? '#e8f7ee' : d.status === 'Declined' ? '#f1f1f4' : '#eef1ff'}]}><Text style={[s.pillT, {color: d.status === 'Issued' ? C.ok : d.status === 'Declined' ? C.mute : C.brand}]}>{d.status === 'Requested' ? 'Waiting for principal' : d.status}</Text></View></View>
+          {d.status === 'Issued' && <Btn kind="ghost" label={open === d.id ? 'Hide' : 'Show certificate'} onPress={() => setOpen(open === d.id ? null : d.id)} />}
+          {open === d.id && <View style={s.cert}><QR text={'VERIFY:' + d.id} /><View style={{flex: 1, minWidth: 140}}><Text style={s.strong}>Digitally signed</Text><Text style={s.mute}>Issued {d.issued}. Another school can check it with the number {d.id}.</Text></View></View>}
+        </Card>)) : <Text style={s.mute}>No document requests yet.</Text>}
+    </View>
+  );
+}
+
+function Me({S, kids, user, be, signOut}) {
+  return (
+    <View style={{gap: 12}}>
+      <Card><Text style={s.h3}>{user.email}</Text><Text style={s.mute}>{user.role === 'parent' ? 'Parent' : 'Student'} at {S.school.name}</Text>
+        <Text style={[s.mute, {marginTop: 8}]}>{kids.map(k => k.name).join(', ') || 'No child linked yet'}</Text></Card>
+      {be.mode === 'demo' && <Card><Text style={s.mute}>You are looking at sample data.</Text></Card>}
+      <Btn kind="dark" label="Sign out" onPress={signOut} />
+    </View>
+  );
+}
+
+const shadow = Platform.select({web: {boxShadow: '0 10px 30px rgba(35,55,224,.10)'}, default: {elevation: 3, shadowColor: '#2337e0', shadowOpacity: .1, shadowRadius: 14, shadowOffset: {width: 0, height: 8}}});
+const s = StyleSheet.create({
+  app: {flex: 1, backgroundColor: C.soft},
+  center: {flex: 1, alignItems: 'center', justifyContent: 'center'},
+  top: {backgroundColor: C.brand, paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 36 : 16, paddingBottom: 26, borderBottomLeftRadius: 28, borderBottomRightRadius: 28},
+  topSmall: {color: '#cdd3ff', fontSize: 14},
+  topBig: {color: C.white, fontSize: 30, fontWeight: '800', marginTop: 4},
+  body: {padding: 16, gap: 12, paddingBottom: 32, maxWidth: 560, width: '100%', alignSelf: 'center'},
+  card: {backgroundColor: C.white, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line, gap: 6, ...shadow},
+  h2: {fontSize: 26, fontWeight: '800', color: C.ink, marginBottom: 6},
+  h3: {fontSize: 18, fontWeight: '700', color: C.ink, marginBottom: 6},
+  mute: {color: C.mute, fontSize: 15, lineHeight: 21},
+  strong: {color: C.ink, fontSize: 16, fontWeight: '600'},
+  label: {color: C.mute, fontSize: 14, fontWeight: '600', marginTop: 10, marginBottom: 6},
+  input: {minHeight: 50, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, fontSize: 16, color: C.ink, backgroundColor: C.white, marginBottom: 10},
+  btn: {minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginTop: 6},
+  btnP: {backgroundColor: C.brand}, btnD: {backgroundColor: C.ink}, btnG: {backgroundColor: 'transparent', borderWidth: 1, borderColor: C.line},
+  btnT: {color: C.white, fontSize: 16, fontWeight: '700'},
+  hero: {padding: 24, paddingTop: 60, gap: 14},
+  mark: {width: 44, height: 44, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center'},
+  markT: {color: C.brand, fontWeight: '800', fontSize: 20},
+  heroT: {color: C.white, fontSize: 34, lineHeight: 40, fontWeight: '800'},
+  heroP: {color: '#cdd3ff', fontSize: 16, lineHeight: 23},
+  sheet: {backgroundColor: C.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40},
+  chips: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, marginBottom: 6},
+  chip: {borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center'},
+  chipOn: {backgroundColor: C.brand, borderColor: C.brand},
+  kid: {flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.white, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: C.line, ...shadow},
+  avatar: {width: 52, height: 52, borderRadius: 18, backgroundColor: C.sun, alignItems: 'center', justifyContent: 'center'},
+  avatarT: {fontSize: 22, fontWeight: '800', color: C.ink},
+  kidName: {fontSize: 20, fontWeight: '800', color: C.ink}, kidSub: {color: C.mute, fontSize: 14, marginTop: 2},
+  grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 12},
+  tile: {flexBasis: '47%', flexGrow: 1, borderRadius: 20, padding: 16, gap: 6, minHeight: 116},
+  tileL: {color: C.mute, fontSize: 14, marginTop: 4}, tileV: {color: C.ink, fontSize: 19, fontWeight: '800'},
+  row: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap'},
+  num: {fontSize: 17, fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums']},
+  bar: {height: 10, borderRadius: 5, backgroundColor: C.soft, overflow: 'hidden', marginVertical: 8},
+  barIn: {height: 10, borderRadius: 5, backgroundColor: C.brand},
+  pill: {borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: C.soft},
+  pillT: {fontSize: 14, fontWeight: '700'},
+  line: {flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line},
+  cert: {flexDirection: 'row', gap: 16, alignItems: 'center', flexWrap: 'wrap', marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: C.soft},
+  tabs: {flexDirection: 'row', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Platform.OS === 'ios' ? 0 : 6},
+  tab: {flex: 1, alignItems: 'center', paddingVertical: 8, gap: 2, minHeight: 56, justifyContent: 'center'},
+  tabT: {fontSize: 12, color: C.mute},
+});

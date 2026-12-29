@@ -16,7 +16,7 @@ This is the first version: a clickable web app with sample data saved in the bro
 ## Folders
 
 - `web/`: web app for schools, colleges and their staff
-- `mobile/`: mobile app for parents and students (in progress)
+- `mobile/`: mobile app for parents and students (Expo, Android APK built by the Android app workflow)
 - `server/`: the API on AWS Lambda
 - `infra/`: the AWS setup (CDK), which also hosts the website and web app
 - `site/`: the product website

@@ -165,7 +165,7 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
     <div class="start">
       <b>Get started</b>
       <a class="opt" data-web href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><div><b>Web app</b><span>For schools, colleges and offices that run the ERP</span></div></a>
-      <button class="opt" type="button" data-open="apps"><i><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg></i><div><b>Mobile app</b><span>For parents and people your school gives access to</span></div></button>
+      <a class="opt" data-mobile href="https://claude.ai/artifact/MduurnshPK2jtAkTH9kE5Q"><i><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></i><div><b>Mobile app</b><span>For parents and people your school gives access to</span></div></a>
       <button class="btn dark wide" type="button" data-open="contact">Talk to sales</button>
       <small>See the story below to follow a school day.</small>
     </div>
@@ -254,7 +254,8 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
   <h2 id="appsT">Which app do you need?</h2><p>Pick the one that fits you.</p>
   <div class="choose">
     <a class="opt" data-web href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><div><b>Web app</b><span>For schools, colleges and organisations that run the ERP: admins, principals, office staff and teachers.</span></div></a>
-    <button class="opt" type="button" id="playBtn"><i><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg></i><div><b>Mobile app on Google Play</b><span>For parents, students and people your school gives access to.</span></div></button>
+    <a class="opt" data-mobile href="https://claude.ai/artifact/MduurnshPK2jtAkTH9kE5Q"><i><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></i><div><b>Mobile app</b><span>For parents, students and people your school gives access to.</span></div></a>
+    <button class="opt" type="button" id="playBtn"><i><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg></i><div><b>Download from Google Play</b><span>The Android app for families.</span></div></button>
     <p class="msg" id="playMsg" role="status"></p>
   </div>
 </div></div>
@@ -335,7 +336,7 @@ const close = m => {m.classList.remove('open'); lastFocus && lastFocus.focus();}
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
 document.querySelectorAll('.modal').forEach(m => {m.addEventListener('click', e => {if (e.target === m || e.target.closest('[data-close]')) close(m);});});
 addEventListener('keydown', e => {if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(close);});
-document.getElementById('playBtn').addEventListener('click', () => {document.getElementById('playMsg').textContent = 'The Android app goes on Google Play after the pilot. Ask your school for access, and we’ll let you know when it’s ready.';});
+document.getElementById('playBtn').addEventListener('click', () => {document.getElementById('playMsg').textContent = 'The Android app goes on Google Play after the pilot. Until then, open the mobile app above.';});
 document.getElementById('cform').addEventListener('submit', e => {
   e.preventDefault();
   const v = id => document.getElementById(id).value.trim(), msg = document.getElementById('cMsg');
@@ -415,7 +416,7 @@ function mountGlossy(canvas, T) {
 
 if (window.THREE) {try {mountGlossy(document.getElementById('glossy'), THREE);} catch (e) {console.error(e);}}
 // On our own domain the web app lives at /app/
-fetch('app/config.json', {cache: 'no-store'}).then(r => {if (r.ok) document.querySelectorAll('[data-web]').forEach(a => a.setAttribute('href', 'app/'));}).catch(() => {});
+fetch('app/config.json', {cache: 'no-store'}).then(r => {if (r.ok) {document.querySelectorAll('[data-web]').forEach(a => a.setAttribute('href', 'app/')); document.querySelectorAll('[data-mobile]').forEach(a => a.setAttribute('href', 'm/'));}}).catch(() => {});
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (!reduce) document.querySelectorAll('.feat').forEach(el => {
   el.addEventListener('pointermove', e => {const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; el.style.transform = `perspective(700px) rotateX(${-y * 10}deg) rotateY(${x * 12}deg)`;});

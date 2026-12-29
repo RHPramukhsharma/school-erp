@@ -7,7 +7,8 @@ import {
   VStack, HStack, Grid, NumberInput, MetadataList, MetadataListItem, EmptyState, SegmentedControl, SegmentedControlItem, ProgressBar,
 } from '@astryxdesign/core';
 import {IGrid, IInbox, IUserPlus, IUsers, IWallet, ICheck, ICert, IGear, IShield, IHome} from './icons.jsx';
-import {load, persist, seed, today, rs, uid, ROLES, sign, check} from './store.js';
+import {today, rs, ROLES} from './store.js';
+import {pickBackend} from './backend.js';
 
 const T = {dash: 'Overview', enq: 'Enquiries', adm: 'Admissions', stu: 'Students', fee: 'Fees', att: 'Attendance', docs: 'TC and certificates', set: 'Settings', ver: 'Verify a certificate', child: 'My child'};
 const ICONS = {dash: IGrid, enq: IInbox, adm: IUserPlus, stu: IUsers, fee: IWallet, att: ICheck, docs: ICert, set: IGear, ver: IShield, child: IHome};
@@ -28,32 +29,38 @@ function Padlock({open}) {
 }
 
 export default function App() {
-  const [S, setS] = useState(load);
+  const [be, setBe] = useState(null);
+  const [S, setS] = useState(null);
   const [user, setUser] = useState(null);
   const [view, setView] = useState('');
+  const [err, setErr] = useState('');
   const t = k => T[k] || k;
-  const update = fn => setS(prev => {const next = structuredClone(prev); fn(next); persist(next); return next;});
-  const save = next => {persist(next); setS(next);};
-
-  if (!user && view !== 'ver') return <Login S={S} onIn={u => {setUser(u); setView(MENU[u.role][0]);}} onVerify={() => setView('ver')} />;
+  useEffect(() => {pickBackend().then(async b => {setBe(b); if (b.mode === 'demo') setS(await b.load()); else {const u = await b.resume(); if (u && ['group', 'principal', 'teacher'].includes(u.role)) {setS(await b.load()); setUser(u); setView(MENU[u.role][0]);}}});}, []);
+  // Run a change, then reload what the screen shows. Errors appear in a banner.
+  const act = async fn => {setErr(''); try {await fn(be); setS(await be.load());} catch (e) {setErr(e.message || 'Something went wrong');}};
+  if (!be || (be.mode === 'demo' && !S)) return <div className="page" style={{padding: 32}}><Text>Loading…</Text></div>;
+  const signIn = async u => {setS(await be.load()); setUser(u); setView(MENU[u.role][0]);};
+  if (!user && view !== 'ver') return <Login be={be} onIn={signIn} onVerify={() => setView('ver')} />;
   const items = user ? MENU[user.role] : ['ver'];
-  const props = {S, update, save, user, t};
+  const props = {S: S || {school: {name: 'School ERP', levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}}, act, be, user, t};
   const Page = {dash: Dash, enq: Enq, adm: Adm, stu: Stu, fee: Fee, att: Att, docs: Docs, set: Settings, ver: Verify, child: Child}[view] || Dash;
-
+  const sc = props.S.school;
   const side = (
-    <SideNav header={<div className="brand"><span className="mark" aria-hidden="true">{S.school.name.slice(0, 1)}</span><div><Text type="label" display="block">{S.school.name}</Text><Text type="supporting" display="block">{user ? ROLES[user.role] : 'Certificate check'}</Text></div></div>}>
+    <SideNav header={<div className="brand"><span className="mark" aria-hidden="true">{sc.name.slice(0, 1)}</span><div><Text type="label" display="block">{sc.name}</Text><Text type="supporting" display="block">{user ? ROLES[user.role] : 'Certificate check'}</Text></div></div>}>
       <SideNavSection title="Menu">
-        {items.map(k => <SideNavItem key={k} label={t(k)} icon={ICONS[k]} isSelected={k === view} onClick={() => setView(k)} />)}
+        {items.map(k => <SideNavItem key={k} label={t(k)} icon={ICONS[k]} isSelected={k === view} onClick={() => {setErr(''); setView(k);}} />)}
       </SideNavSection>
       <div className="navfoot">
         {user && <Text type="supporting" display="block">{user.email}</Text>}
-        <Button label={user ? 'Sign out' : 'Back to sign in'} variant="secondary" size="sm" onClick={() => {setUser(null); setView('');}} />
+        {be.mode === 'demo' && <Text type="supporting" display="block">Sample data in this browser</Text>}
+        <Button label={user ? 'Sign out' : 'Back to sign in'} variant="secondary" size="sm" onClick={() => {be.signOut(); setUser(null); setView('');}} />
       </div>
     </SideNav>
   );
-  return <AppShell sideNav={side} contentPadding={6} variant="wash"><div className="page"><Page {...props} /></div></AppShell>;
+  return <AppShell sideNav={side} contentPadding={6} variant="wash"><div className="page">
+    {err && <div style={{marginBottom: 16}}><Banner status="error" title={err} collapsible={false} isDismissable onDismiss={() => setErr('')} /></div>}
+    <Page {...props} /></div></AppShell>;
 }
-
 
 function Glossy() {
   const ref = useRef(null);
@@ -61,21 +68,23 @@ function Glossy() {
   return <canvas ref={ref} className="glossy" aria-hidden="true" />;
 }
 
-function Login({S, onIn, onVerify}) {
+function Login({be, onIn, onVerify}) {
   const [email, setEmail] = useState('');
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
-  const send = (e = email) => {
-    const u = S.users.find(x => x.email === e.trim().toLowerCase());
-    if (!u) {setErr('No account uses this email yet. Ask your school to add you.'); return;}
-    setErr(''); setCode(''); setPending({u, code: String(Math.floor(100000 + Math.random() * 900000)), until: Date.now() + 300000});
+  const [busy, setBusy] = useState(false);
+  const send = async (e = email) => {
+    setErr(''); setCode(''); setBusy(true);
+    try {setPending(await be.startSignIn(e));} catch (x) {setErr(x.message); setPending(null);} finally {setBusy(false);}
   };
-  const go = () => {
-    if (!pending || Date.now() > pending.until) {setErr('The code has expired. Send a new one.'); return;}
-    if (code.trim() !== pending.code) {setErr('That code is not right.'); return;}
-    if (pending.u.role === 'parent' || pending.u.role === 'student') {setErr('The web app is for schools and colleges. Parents and students sign in on the mobile app, which is coming to Google Play.'); setPending(null); return;}
-    onIn(pending.u);
+  const go = async () => {
+    setErr(''); setBusy(true);
+    try {
+      const u = await be.finishSignIn(email, code);
+      if (u.role === 'parent' || u.role === 'student') {be.signOut(); setErr('The web app is for schools and colleges. Parents and students sign in on the mobile app.'); setPending(null); return;}
+      await onIn(u);
+    } catch (x) {setErr(x.message);} finally {setBusy(false);}
   };
   return (
     <div className="login">
@@ -89,16 +98,16 @@ function Login({S, onIn, onVerify}) {
           <VStack gap={5}>
             <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Enter your work email and we’ll send you a one-time code.</Text></VStack>
             <TextInput label="Email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@school.in" />
-            {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" onClick={() => send()} />}
+            {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" isLoading={busy} onClick={() => send()} />}
             {pending && <>
-              <Text type="supporting">Signing in as {ROLES[pending.u.role]}. Sample code: <b>{pending.code}</b> (the live app emails it).</Text>
+              <Text type="supporting">{pending.demoCode ? <>Signing in as {ROLES[pending.role]}. Sample code: <b>{pending.demoCode}</b> (the live app emails it).</> : 'We emailed you a 6-digit code. It lasts a few minutes.'}</Text>
               <TextInput label="Code" value={code} onChange={setCode} inputMode="numeric" onEnter={go} hasAutoFocus placeholder="6 digits" />
-              <Button label="Sign in" variant="primary" size="lg" width="100%" onClick={go} />
+              <Button label="Sign in" variant="primary" size="lg" width="100%" isLoading={busy} onClick={go} />
               <Button label="Send a new code" variant="ghost" onClick={() => send()} />
             </>}
             {err && <Text color="secondary" display="block">{err}</Text>}
-            <div className="samples"><Text type="supporting" display="block">Sample accounts</Text>
-              <div className="chips">{S.users.filter(u => !['parent', 'student'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}>{u.email}</button>)}</div></div>
+            {be.mode === 'demo' && <div className="samples"><Text type="supporting" display="block">Sample accounts</Text>
+              <div className="chips">{be.sampleUsers().filter(u => !['parent', 'student'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}>{u.email}</button>)}</div></div>}
             <div className="rule" />
             <Button label="Verify a certificate" variant="secondary" icon={<IShield />} onClick={onVerify} />
           </VStack>
@@ -141,25 +150,20 @@ function Dash({S}) {
   );
 }
 
-function admitInto(s, e) {
-  s.students.push({id: uid('S'), name: e.name, level: e.level, section: s.school.sections[0] || 'A', pen: '', apaar: '', parent: e.contact, fee: 24000, paid: 0});
-  s.enquiries.find(x => x.id === e.id).stage = 'Admitted';
-}
-
-function Enq({S, update, t}) {
+function Enq({S, act, t}) {
   const [f, setF] = useState({name: '', level: S.school.levels[0], contact: ''});
   const [msg, setMsg] = useState('');
   const add = () => {
     if (!f.name.trim()) {setMsg('Add the child’s name first.'); return;}
-    update(s => s.enquiries.unshift({id: uid('E'), ...f, name: f.name.trim(), stage: 'New', date: today()}));
+    act(b => b.addEnquiry({...f, name: f.name.trim(), contact: f.contact.trim()}));
     setF({...f, name: '', contact: ''}); setMsg('');
   };
   const cols = [
     {key: 'name', header: 'Child'},
     {key: 'level', header: S.school.levelWord},
     {key: 'contact', header: 'Parent email'},
-    {key: 'stage', header: 'Stage', renderCell: e => <Selector label={'Stage for ' + e.name} isLabelHidden size="sm" value={e.stage} options={STAGES} onChange={v => update(s => {s.enquiries.find(x => x.id === e.id).stage = v;})} />},
-    {key: 'act', header: '', renderCell: e => e.stage === 'Applied' ? <Button label="Admit" size="sm" onClick={() => update(s => admitInto(s, e))} /> : null},
+    {key: 'stage', header: 'Stage', renderCell: e => <Selector label={'Stage for ' + e.name} isLabelHidden size="sm" value={e.stage} options={STAGES} onChange={v => act(b => b.setStage(e.id, v))} />},
+    {key: 'act', header: '', renderCell: e => e.stage === 'Applied' ? <Button label="Admit" size="sm" onClick={() => act(b => b.admit(e.id))} /> : null},
   ];
   return (
     <VStack gap={6}>
@@ -178,13 +182,13 @@ function Enq({S, update, t}) {
   );
 }
 
-function Adm({S, update, t}) {
+function Adm({S, act, t}) {
   const ap = S.enquiries.filter(e => e.stage === 'Applied');
   return (
     <VStack gap={6}>
       <Heading level={1}>{t('adm')}</Heading>
       <Text>Move an enquiry to Applied, then admit it here. Admitting creates the student record and fee plan.</Text>
-      {ap.length ? <Table data={ap} idKey="id" columns={[{key: 'name', header: 'Child'}, {key: 'level', header: S.school.levelWord}, {key: 'contact', header: 'Parent email'}, {key: 'a', header: '', renderCell: e => <Button label="Admit" variant="primary" size="sm" onClick={() => update(s => admitInto(s, e))} />}]} />
+      {ap.length ? <Table data={ap} idKey="id" columns={[{key: 'name', header: 'Child'}, {key: 'level', header: S.school.levelWord}, {key: 'contact', header: 'Parent email'}, {key: 'a', header: '', renderCell: e => <Button label="Admit" variant="primary" size="sm" onClick={() => act(b => b.admit(e.id))} />}]} />
         : <EmptyState title="No applications waiting" isCompact />}
     </VStack>
   );
@@ -193,14 +197,14 @@ function Adm({S, update, t}) {
 function visibleStudents(S, user) {return user.role === 'teacher' ? S.students.filter(s => s.level === user.level && s.section === user.section) : S.students;}
 const kidsOf = (S, user) => S.students.filter(s => user.role === 'parent' ? s.parent === user.email : s.student === user.email);
 
-function Stu({S, update, user, t}) {
+function Stu({S, act, user, t}) {
   const [q, setQ] = useState('');
   const list = visibleStudents(S, user).filter(s => (s.name + s.id).toLowerCase().includes(q.toLowerCase()));
   const cols = [
     {key: 'id', header: 'ID'}, {key: 'name', header: 'Name'},
     {key: 'level', header: S.school.levelWord, renderCell: s => s.level + ' ' + s.section},
     {key: 'pen', header: 'PEN'},
-    {key: 'apaar', header: 'APAAR ID', renderCell: s => user.role === 'teacher' ? (s.apaar || 'Not added') : <ApaarField s={s} update={update} />},
+    {key: 'apaar', header: 'APAAR ID', renderCell: s => user.role === 'teacher' ? (s.apaar || 'Not added') : <ApaarField s={s} act={act} />},
     {key: 'parent', header: 'Parent'},
   ];
   return (
@@ -211,16 +215,16 @@ function Stu({S, update, user, t}) {
     </VStack>
   );
 }
-function ApaarField({s, update}) {
+function ApaarField({s, act}) {
   const [v, setV] = useState(s.apaar);
   const ok = !v || /^\d{12}$/.test(v);
   return <TextInput label={'APAAR ID for ' + s.name} isLabelHidden size="sm" inputMode="numeric" value={v} placeholder="12 digits" onChange={setV}
     status={ok ? undefined : {type: 'error', message: 'APAAR ID has 12 digits'}} statusVariant="tooltip"
-    onKeyDown={e => {if (e.key === 'Enter' && ok) update(x => {x.students.find(y => y.id === s.id).apaar = v;});}}
-    changeAction={val => {if (!val || /^\d{12}$/.test(val)) update(x => {x.students.find(y => y.id === s.id).apaar = val;});}} />;
+    onKeyDown={e => {if (e.key === 'Enter' && ok) act(b => b.setApaar(s.id, v));}}
+    changeAction={val => {if (val === '' || /^\d{12}$/.test(val)) act(b => b.setApaar(s.id, val));}} />;
 }
 
-function Fee({S, update, user, t}) {
+function Fee({S, act, user, t}) {
   const list = user.role === 'parent' ? kidsOf(S, user) : S.students;
   const [payFor, setPayFor] = useState(null);
   const [amt, setAmt] = useState(0);
@@ -230,9 +234,8 @@ function Fee({S, update, user, t}) {
   const online = user.role === 'parent';
   const confirm = async () => {
     const s = S.students.find(x => x.id === payFor), due = s.fee - s.paid, a = Math.min(due, Math.max(1, Math.round(amt || 0)));
-    if (online) {setStep('wait'); await new Promise(r => setTimeout(r, 1200));}
-    const mode = online ? {upi: 'UPI', card: 'Card', nb: 'Net banking'}[method] + ' (sample)' : 'Counter';
-    update(x => {x.students.find(y => y.id === s.id).paid += a; x.pays.unshift({id: uid('R'), ref: online ? uid('PG') : '', sid: s.id, name: s.name, amt: a, date: today(), mode});});
+    setStep('wait');
+    await act(b => online ? b.payOnline(s.id, a, method) : b.recordPayment(s.id, a));
     setPayFor(null); setStep('form');
   };
   const cols = [
@@ -260,7 +263,7 @@ function Fee({S, update, user, t}) {
   );
 }
 
-function Att({S, update, user, t}) {
+function Att({S, act, be, user, t}) {
   const [d, setD] = useState(today());
   if (user.role === 'parent' || user.role === 'student') {
     const days = Object.keys(S.att).sort().reverse();
@@ -276,14 +279,14 @@ function Att({S, update, user, t}) {
   }
   const list = visibleStudents(S, user);
   const day = S.att[d] || {};
-  const set = (id, v) => update(s => {s.att[d] = s.att[d] || {}; s.att[d][id] = v;});
+  const set = (id, v) => act(b => b.setMarks(d, {[id]: v}));
   const absent = list.filter(s => day[s.id] === 'A');
   return (
     <VStack gap={5}>
       <Heading level={1}>{t('att')}</Heading>
       <HStack gap={3} vAlign="end" wrap="wrap">
-        <label className="date"><Text type="label" display="block">Date</Text><input type="date" value={d} onChange={e => setD(e.target.value)} /></label>
-        <Button label="Mark all present" onClick={() => update(s => {s.att[d] = s.att[d] || {}; list.forEach(x => {s.att[d][x.id] = 'P';});})} />
+        <label className="date"><Text type="label" display="block">Date</Text><input type="date" value={d} onChange={e => {const v = e.target.value; setD(v); act(b => b.loadDays([v]));}} /></label>
+        <Button label="Mark all present" onClick={() => act(b => b.setMarks(d, Object.fromEntries(list.map(x => [x.id, 'P']))))} />
       </HStack>
       <Table data={list} idKey="id" columns={[
         {key: 'name', header: 'Student'}, {key: 'level', header: S.school.levelWord, renderCell: s => s.level + ' ' + s.section},
@@ -332,7 +335,7 @@ function Cert({S, d}) {
   );
 }
 
-function Docs({S, update, save, user, t}) {
+function Docs({S, act, user, t}) {
   const parentish = user.role === 'parent' || user.role === 'student';
   const list = parentish ? kidsOf(S, user) : S.students;
   const ds = S.docs.filter(x => list.some(s => s.id === x.sid));
@@ -341,15 +344,13 @@ function Docs({S, update, save, user, t}) {
   const [warn, setWarn] = useState(null);
   const request = () => {
     const s = S.students.find(x => x.id === f.sid); if (!s) return;
-    update(x => x.docs.unshift({id: uid('TC'), sid: s.id, sname: s.name, level: x.school.levelWord + ' ' + s.level, pen: s.pen, type: f.type, reason: f.reason.trim(), reqd: today(), status: 'Requested'}));
+    act(b => b.requestDoc(s.id, f.type, f.reason.trim()));
     setF({...f, reason: ''});
   };
   const approve = async d => {
     const s = S.students.find(x => x.id === d.sid);
     if (d.type === 'Transfer certificate' && s.fee > s.paid && warn !== d.id) {setWarn(d.id); return;}
-    const next = structuredClone(S); const nd = next.docs.find(x => x.id === d.id);
-    nd.issued = today(); nd.sig = await sign(next, nd); nd.status = 'Issued';
-    save(next); setWarn(null); setOpen(d.id);
+    await act(b => b.signDoc(d.id, warn === d.id)); setWarn(null); setOpen(d.id);
   };
   const cols = [
     {key: 'type', header: 'Document', renderCell: d => <VStack><Text>{d.type}</Text><Text type="supporting">{d.id} · requested {d.reqd}</Text></VStack>},
@@ -358,7 +359,7 @@ function Docs({S, update, save, user, t}) {
     {key: 'a', header: '', renderCell: d => <HStack gap={2} wrap="wrap">
       {d.status === 'Requested' && !parentish && user.role !== 'teacher' && <>
         <Button size="sm" variant="primary" label={warn === d.id ? 'Fees due, sign anyway' : 'Approve and sign'} clickAction={() => approve(d)} />
-        <Button size="sm" variant="ghost" label="Decline" onClick={() => update(x => {x.docs.find(y => y.id === d.id).status = 'Declined';})} /></>}
+        <Button size="sm" variant="ghost" label="Decline" onClick={() => act(b => b.declineDoc(d.id))} /></>}
       {d.status === 'Issued' && <Button size="sm" label={open === d.id ? 'Hide' : 'View'} onClick={() => setOpen(open === d.id ? null : d.id)} />}
     </HStack>},
   ];
@@ -381,7 +382,7 @@ function Docs({S, update, save, user, t}) {
   );
 }
 
-function Settings({S, update, save, t}) {
+function Settings({S, act, be, t}) {
   const sc = S.school;
   const words = ['Class', 'Standard', 'Grade', 'Year', 'Semester', 'Batch'];
   const [f, setF] = useState({name: sc.name, word: words.includes(sc.levelWord) ? sc.levelWord : 'other', other: words.includes(sc.levelWord) ? '' : sc.levelWord, levels: sc.levels.join(', '), sections: sc.sections.join(', ')});
@@ -391,7 +392,7 @@ function Settings({S, update, save, t}) {
   const split = x => x.split(',').map(y => y.trim()).filter(Boolean);
   const saveIt = () => {
     if (!word) {setMsg('Type the word this school uses.'); return;}
-    update(s => {s.school = {name: f.name.trim() || s.school.name, levelWord: word, levels: split(f.levels), sections: split(f.sections)};});
+    act(b => b.saveSchool({...sc, name: f.name.trim() || sc.name, levelWord: word, levels: split(f.levels), sections: split(f.sections)}));
     setMsg('Saved. Every screen now says ' + word + '.');
   };
   return (
@@ -406,21 +407,21 @@ function Settings({S, update, save, t}) {
         <Text type="supporting">Preview: {word || 'Level'} {split(f.levels)[0] || ''}, section {split(f.sections)[0] || ''}</Text>
         <HStack gap={3} vAlign="center" wrap="wrap"><Button label="Save settings" variant="primary" onClick={saveIt} />{msg && <Text color="secondary">{msg}</Text>}</HStack>
       </div>
-      <HStack gap={3} vAlign="center" wrap="wrap">
-        <Button label={sure ? 'Reset everything now' : 'Reset sample data'} variant={sure ? 'destructive' : 'ghost'} onClick={() => {if (!sure) {setSure(true); return;} const s = seed(); save(s); setSure(false); setF({name: s.school.name, word: 'Class', other: '', levels: s.school.levels.join(', '), sections: s.school.sections.join(', ')}); setMsg('Sample data reset.');}} />
+      {be.mode === 'demo' && <HStack gap={3} vAlign="center" wrap="wrap">
+        <Button label={sure ? 'Reset everything now' : 'Reset sample data'} variant={sure ? 'destructive' : 'ghost'} onClick={async () => {if (!sure) {setSure(true); return;} await act(b => b.reset()); setSure(false); setMsg('Sample data reset.');}} />
         {sure && <Button label="Keep my data" variant="ghost" onClick={() => setSure(false)} />}
-      </HStack>
+      </HStack>}
     </VStack>
   );
 }
 
-function Verify({S, t}) {
+function Verify({S, be, t}) {
   const [n, setN] = useState('');
   const [res, setRes] = useState(null);
   const run = async () => {
-    const d = S.docs.find(x => x.id === n.trim().toUpperCase() && x.status === 'Issued');
-    if (!d) {setRes({kind: 'none'}); return;}
-    setRes({kind: (await check(S, d)) ? 'ok' : 'bad', d});
+    const r = await be.verify(n.trim().toUpperCase());
+    if (!r) {setRes({kind: 'none'}); return;}
+    setRes({kind: r.valid ? 'ok' : 'bad', r});
   };
   return (
     <VStack gap={5}>
@@ -429,10 +430,10 @@ function Verify({S, t}) {
         <TextInput label="Certificate number" description="As printed beside the QR code" placeholder="TC…" value={n} onChange={setN} onEnter={run} />
         <div><Button label="Check" variant="primary" clickAction={run} /></div>
       </div>
-      {res?.kind === 'ok' && <Banner status="success" title="Genuine certificate" description={`${res.d.type} for ${res.d.sname}, issued ${res.d.issued} by ${S.school.name}. The digital signature matches.`} collapsible={false} />}
+      {res?.kind === 'ok' && <Banner status="success" title="Genuine certificate" description={`${res.r.type} for ${res.r.student}, issued ${res.r.issued} by ${res.r.school}. The digital signature matches.`} collapsible={false} />}
       {res?.kind === 'bad' && <Banner status="error" title="Not valid" description="The signature does not match, so the certificate may have been changed." collapsible={false} />}
       {res?.kind === 'none' && <Banner status="warning" title="Not found" description="No issued certificate has this number." collapsible={false} />}
-      <Text type="supporting">In this first version, checks work in the browser that issued the certificate. The live version checks against the school’s server, so any school or employer can scan the QR.</Text>
+      <Text type="supporting">{be.mode === 'demo' ? 'With sample data, checks work in the browser that issued the certificate. Once the server is live, any school or employer can check a TC.' : 'Checked against the school’s server.'}</Text>
     </VStack>
   );
 }

@@ -9,7 +9,11 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
 import {HttpLambdaIntegration} from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import {HttpJwtAuthorizer} from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
+import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
+import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import {fileURLToPath} from 'node:url';
+const here = p => fileURLToPath(new URL(p, import.meta.url));
 
 export class SchoolErpStack extends Stack {
   constructor(scope, id, props) {
@@ -34,7 +38,7 @@ export class SchoolErpStack extends Stack {
 
     const fn = new lambda.Function(this, 'Api', {
       runtime: lambda.Runtime.NODEJS_22_X, architecture: lambda.Architecture.ARM_64, memorySize: 512, timeout: Duration.seconds(10),
-      handler: 'src/handler.main', code: lambda.Code.fromAsset(fileURLToPath(new URL('../../server', import.meta.url)), {exclude: ['test', 'scripts']}),
+      handler: 'src/handler.main', code: lambda.Code.fromAsset(here('../../server'), {exclude: ['test', 'scripts']}),
       environment: {
         TABLE: table.tableName, USER_POOL_ID: pool.userPoolId, KMS_KEY_ID: key.keyId, FILES_BUCKET: files.bucketName,
         RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '', RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '', RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET || '',
@@ -53,6 +57,20 @@ export class SchoolErpStack extends Stack {
     // Stop runaway traffic before it costs money.
     const stage = api.defaultStage.node.defaultChild; stage.defaultRouteSettings = {throttlingBurstLimit: 2000, throttlingRateLimit: 1000};
 
+    // Website at /, web app for institutions at /app/, served from a private bucket through CloudFront.
+    const web = new s3.Bucket(this, 'Web', {blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, enforceSSL: true, removalPolicy: RemovalPolicy.DESTROY, autoDeleteObjects: true});
+    const dirIndex = new cloudfront.Function(this, 'DirIndex', {code: cloudfront.FunctionCode.fromInline("function handler(e){var r=e.request;if(r.uri.endsWith('/'))r.uri+='index.html';else if(!r.uri.includes('.'))r.uri+='/index.html';return r;}")});
+    const cdn = new cloudfront.Distribution(this, 'Cdn', {
+      defaultRootObject: 'index.html',
+      defaultBehavior: {origin: origins.S3BucketOrigin.withOriginAccessControl(web), viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS, functionAssociations: [{function: dirIndex, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST}]},
+    });
+    new s3deploy.BucketDeployment(this, 'DeploySite', {sources: [s3deploy.Source.asset(here('../../site'))], destinationBucket: web, distribution: cdn, distributionPaths: ['/*'], prune: false});
+    new s3deploy.BucketDeployment(this, 'DeployApp', {
+      sources: [s3deploy.Source.asset(here('../../web/dist')), s3deploy.Source.jsonData('config.json', {apiUrl: api.apiEndpoint, clientId: client.userPoolClientId, region: this.region})],
+      destinationBucket: web, destinationKeyPrefix: 'app/', distribution: cdn, distributionPaths: ['/app/*'],
+    });
+
+    new CfnOutput(this, 'WebsiteUrl', {value: 'https://' + cdn.distributionDomainName});
     new CfnOutput(this, 'ApiUrl', {value: api.apiEndpoint});
     new CfnOutput(this, 'UserPoolId', {value: pool.userPoolId});
     new CfnOutput(this, 'UserPoolClientId', {value: client.userPoolClientId});

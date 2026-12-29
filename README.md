@@ -13,14 +13,25 @@ This is the first version: a clickable web app with sample data saved in the bro
 - Attendance by day
 - Transfer certificate and other certificate requests: parent requests, principal approves, the app signs it digitally (ECDSA P-256) and adds a QR code, and anyone can check it on the Verify page
 
-## Run it
+## Folders
+
+- `web/`: web app for schools, colleges and their staff
+- `mobile/`: mobile app for parents and students (in progress)
+- `server/`: the API on AWS Lambda
+- `infra/`: the AWS setup (CDK), which also hosts the website and web app
+- `site/`: the product website
+
+## Run the web app
 
 ```bash
+cd web
 npm install
 npm run dev
 ```
 
-Sample accounts: `admin@gmail.com`, `principal@gmail.com`, `teacher@gmail.com`, `parent@gmail.com` and `student@gmail.com`. The email decides the role; there is no role picker.
+Without a `config.json` it runs on sample data in the browser. After a deploy, `/app/config.json` points it at the live server.
+
+Sample accounts: `admin@gmail.com`, `principal@gmail.com` and `teacher@gmail.com`. The email decides the role. Parents and students use the mobile app.
 
 ## UI
 
@@ -40,4 +51,4 @@ To deploy, add these secrets under the repo's Settings > Secrets and variables >
 - `SES_FROM`: a sender email verified in Amazon SES (Mumbai), used for sign-in codes
 - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: optional, turns on online fee payment
 
-On the first run, fill in the school name and the group admin's email to create the first school.
+On the first run, fill in the school name and the group admin's email to create the first school. The run prints `WebsiteUrl`: the website is there, and the web app is at `WebsiteUrl/app/`.

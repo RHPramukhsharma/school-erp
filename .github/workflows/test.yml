@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - run: npm ci && npm run build
+      - run: cd web && npm ci && npm run build
       - run: cd server && npm ci && npm test
       - run: cd infra && npm ci && npx cdk synth -q
         env: {CDK_DEFAULT_ACCOUNT: '123456789012'}

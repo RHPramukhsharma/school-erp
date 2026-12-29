@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>School ERP for Indian schools</title>
-<meta name="claude:search" content="A product website for a school ERP and learning app. A 3D scroll story follows a student through one school day, from waking up and the bus ride to class, homework and sleep, and shows what the app does at each step. Below it are features, pricing, progress so far, how it scales, and buttons for the web app and the Android app. Works like a SaaS landing page with an interactive 3D scene.">
+<meta name="claude:search" content="A product website for a school ERP and learning app. A 3D scroll story follows a student through one school day, from waking up and the bus ride to class, homework and sleep, and shows what the app does at each step. Below it are how access works, features, bulk pricing with a cost calculator, progress so far, how it scales, a contact form and a choice between the web app and the Android app. Works like a SaaS landing page with an interactive 3D scene.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -90,61 +90,140 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
 .progress span.on{background:var(--sun);height:22px;border-radius:4px}
 @media(max-width:700px){.chap,.chap:nth-child(even){justify-content:center;align-items:flex-end;padding-bottom:8vh}.nav .hide-sm{display:none}.progress{display:none}.card{padding:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.tiers{width:100%;border-collapse:collapse;margin:8px 0 0;font-size:16px}
+.tiers th,.tiers td{text-align:start;padding:12px 10px;border-bottom:1px solid #ffffff2e}
+.tiers th{font-size:14px;font-weight:600;color:#cdd3ff}
+.tiers td:last-child,.tiers th:last-child{text-align:end;font-variant-numeric:tabular-nums}
+.tiers tr.on td{background:#ffffff14;color:var(--sun);font-weight:600}
+.calc{border-radius:22px;padding:26px;background:#fff;color:var(--ink);display:flex;flex-direction:column;gap:14px}
+.calc label{font-size:14px;font-weight:600;color:var(--mute)}
+.calc input,.modal input,.modal textarea{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);font:16px Inter,sans-serif;color:var(--ink);background:#fff}
+.calc input:focus-visible,.modal input:focus-visible,.modal textarea:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
+.calc .total{font:800 40px "Plus Jakarta Sans";color:var(--brand);line-height:1}
+.calc .sub{color:var(--mute);font-size:15px}
+.pricewrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px;align-items:start}
+.modal{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:#0f143099;backdrop-filter:blur(6px)}
+.modal.open{display:grid}
+.sheet{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;color:var(--ink);border-radius:24px;padding:28px;box-shadow:0 40px 80px #0f143055;animation:pop .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes pop{from{transform:translateY(20px) scale(.97);opacity:0}}
+.sheet h2{font-size:28px;margin-bottom:6px}
+.sheet p{color:var(--mute);margin:0 0 18px}
+.sheet .x{float:right;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+.choose{display:grid;gap:14px}
+.opt{display:flex;gap:16px;align-items:flex-start;text-align:start;width:100%;padding:18px;border-radius:18px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font:inherit;color:inherit;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.opt:hover{transform:translateY(-2px);box-shadow:0 16px 30px #2b3aa022}
+.opt i{flex:none;width:46px;height:46px;border-radius:14px;background:var(--brand);display:grid;place-items:center}
+.opt i svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.opt b{display:block;font:700 18px "Plus Jakarta Sans"}.opt span{color:var(--mute);font-size:15px}
+.form{display:grid;gap:12px}.form .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.form label{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:4px}
+.msg{font-size:15px;color:var(--brand);font-weight:600;min-height:1.2em}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.who>div{border-radius:22px;padding:26px;border:1px solid var(--line)}
+.who h3{font-size:22px;margin:12px 0 8px}.who p{color:var(--mute);margin:0}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:28px}
+.flow div{padding:12px 16px;border-radius:14px;background:var(--soft);font-weight:600}
+.flow em{font-style:normal;color:var(--brand);font-weight:800}
+
+.nav{background:#ffffffd9;backdrop-filter:blur(12px);color:var(--ink);border-bottom:1px solid #e6e9f8}
+.nav .mark{background:var(--brand);color:#fff}
+.lnk{font:500 15px Inter,sans-serif;color:var(--ink);text-decoration:none;background:none;border:0;cursor:pointer;padding:10px 8px;min-height:44px}
+.lnk:hover{color:var(--brand)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14px}
+.btn.wide{width:100%;justify-content:center}
+.hero2{position:relative;z-index:3;background:#f5f7ff;padding:84px clamp(12px,3vw,40px) 40px}
+.hero2 .panel{position:relative;max-width:1240px;margin:0 auto;border-radius:32px;overflow:hidden;min-height:min(760px,92vh);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);grid-template-rows:auto 1fr;gap:24px;padding:clamp(28px,5vw,64px);background:radial-gradient(60% 50% at 78% 8%,#ffffffcc 0,#fff0 60%),linear-gradient(115deg,#f7f8ff 0%,#e7ebff 38%,#9fb0ff 70%,#3047e8 100%)}
+.hero2 h1{font:800 clamp(44px,6.4vw,84px)/1.02 "Plus Jakarta Sans",sans-serif;color:#0d1130;letter-spacing:-.01em}
+.hero2 h1 span{color:#2337e0}
+.hero2 .copy p{font-size:clamp(17px,1.6vw,20px);color:#2b3156;max-width:46ch;margin:22px 0 0}
+.hero2 .trust{font-size:15px!important;color:#4b5478!important}
+.start{align-self:start;justify-self:end;width:min(380px,100%);background:#ffffffee;backdrop-filter:blur(10px);border:1px solid #fff;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 60px #2337e033}
+.start>b{font:700 20px "Plus Jakarta Sans"}.start small{color:var(--mute);font-size:13px;text-align:center}
+.start .opt{padding:14px}
+#glossy{grid-column:1/-1;width:100%;height:clamp(240px,34vw,380px);display:block;align-self:end}
+.storyhead{position:relative;z-index:3;background:#f5f7ff;text-align:center;padding:0 0 28px;color:var(--mute);font-size:15px}
+.sales{position:fixed;inset-inline-end:16px;bottom:16px;z-index:15;min-height:48px;padding:0 20px;border-radius:14px;border:0;background:#2337e0;color:#fff;font:700 15px Inter,sans-serif;box-shadow:0 12px 30px #2337e055;cursor:pointer}
+.sales:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+@media(max-width:860px){.hero2 .panel{grid-template-columns:minmax(0,1fr)}.start{justify-self:stretch;width:100%}}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
 <header class="nav"><b><span class="mark">S</span>School ERP</b>
-<a class="btn glass hide-sm" href="#features">Features</a><a class="btn glass hide-sm" href="#pricing">Pricing</a>
-<a class="btn primary" href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Open web app</a></header>
+<a class="lnk hide-sm" href="#who">How it works</a><a class="lnk hide-sm" href="#features">Features</a><a class="lnk hide-sm" href="#pricing">Pricing</a><button class="lnk hide-sm" type="button" data-open="contact">Contact</button>
+<a class="btn primary sm" href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Sign in</a></header>
 <nav class="progress" aria-hidden="true" id="dots"></nav>
 
-<div class="hero">
-  <h1>Every school day, in one app.</h1>
-  <p>Admissions, fees, attendance, the school bus, homework and verified certificates, for principals, teachers and parents.</p>
-  <div class="row">
-    <a class="btn primary" href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Open the web app</a>
-    <button class="btn glass" type="button" data-soon><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5v17l14-8.5z"/></svg><span class="two"><small>Android app</small>Coming soon</span></button>
+<section class="hero2">
+  <div class="panel">
+    <div class="copy">
+      <h1>Every school day,<br><span>in one app.</span></h1>
+      <p>One ERP for schools, colleges and institutes: admissions, fees, attendance, the school bus, homework and verified certificates. Each campus gets its own logins.</p>
+      <p class="trust">Built in Mysuru, with data kept in India.</p>
+    </div>
+    <div class="start">
+      <b>Get started</b>
+      <a class="opt" href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><div><b>Web app</b><span>For schools, colleges and offices that run the ERP</span></div></a>
+      <button class="opt" type="button" data-open="apps"><i><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg></i><div><b>Mobile app</b><span>For parents and people your school gives access to</span></div></button>
+      <button class="btn dark wide" type="button" data-open="contact">Talk to sales</button>
+      <small>See the story below to follow a school day.</small>
+    </div>
+    <canvas id="glossy" aria-hidden="true"></canvas>
   </div>
-  <p class="soon" role="status">The Android app is being built. It goes on Google Play after the pilot.</p>
-  <div class="scrollhint">Scroll to follow Ananya’s day</div>
-</div>
+</section>
+<div class="storyhead"><span>Scroll to follow Ananya’s day</span></div>
 
 <main class="story" id="story"></main>
 
 <div class="solid">
-  <section class="block" id="features">
+  <section class="block" id="who">
+    <div class="kicker">How it works</div>
+    <h2>Your school buys it. Your people get access.</h2>
+    <p class="lead">A school, college or group signs up once. Its admin decides who gets in, and each person sees only what belongs to them.</p>
+    <div class="who">
+      <div><h3>Web app, for the institution</h3><p>For group admins, principals, office staff and teachers. Run admissions, fees, attendance, classes and certificates for one campus or a hundred.</p></div>
+      <div><h3>Mobile app, for families</h3><p>For parents, students and anyone the school gives access to. They sign in with their email and see their own child’s fees, attendance, homework, bus and documents.</p></div>
+    </div>
+    <div class="flow"><div>School buys a plan</div><em>→</em><div>Admin adds staff and parents</div><em>→</em><div>Each person signs in with an email code</div><em>→</em><div>They see only their own records</div></div>
+  </section>
+
+  <section class="block" id="features" style="padding-top:0">
     <div class="kicker">What it does</div>
     <h2>One place for everything a school runs on</h2>
-    <p class="lead">Each school sets its own words, so a level can be a class, a standard, a grade or a semester. Every person signs in with an email code, no passwords.</p>
+    <p class="lead">Each institution sets its own words, so a level can be a class, a standard, a grade, a semester or a batch.</p>
     <div class="grid" id="feats"></div>
   </section>
 
   <div class="band"><section class="block" id="pricing">
     <div class="kicker">Pricing</div>
-    <h2>One simple price, everything included</h2>
-    <p class="lead">No locked modules. Bus alerts, the parent app, the learning area and verified certificates are part of every plan.</p>
-    <div class="prices">
-      <div class="price main"><b>Per student</b><span class="amt">₹180–₹250</span><span>a year, depending on school size</span>
-        <ul><li>All modules and the parent app</li><li>Unlimited teachers and staff</li><li>Digitally signed TCs and certificates</li><li>Updates and support</li></ul></div>
-      <div class="price"><b>Setup</b><span class="amt">from ₹10,000</span><span>one time</span>
-        <ul><li>We move your student data from Excel</li><li>Teacher and office training</li><li>Your school’s name on the parent app</li></ul></div>
-      <div class="price"><b>WhatsApp alerts</b><span class="amt">at cost</span><span>plus a small handling fee</span>
-        <ul><li>Bus near your stop</li><li>Absence and fee reminders</li><li>Push notifications are always free</li></ul></div>
+    <h2>The more students, the lower the price</h2>
+    <p class="lead">One price per student per year, with every module included. Bus alerts, the parent app, learning and verified certificates are never extra.</p>
+    <div class="pricewrap">
+      <div>
+        <table class="tiers"><thead><tr><th>Students</th><th>Best for</th><th>Per student a year</th></tr></thead><tbody id="tierRows"></tbody></table>
+        <p class="note">Setup from ₹10,000 per campus, one time, with data moved from Excel and staff training. WhatsApp alerts at cost. Prices are introductory and exclude GST.</p>
+      </div>
+      <div class="calc">
+        <b style="font:700 20px 'Plus Jakarta Sans'">Work out your cost</b>
+        <div><label for="cStu">Total students</label><input id="cStu" type="number" inputmode="numeric" min="1" value="800"></div>
+        <div><label for="cCam">Campuses</label><input id="cCam" type="number" inputmode="numeric" min="1" value="1"></div>
+        <div><span class="total" id="cYear">₹0</span><div class="sub" id="cSub"></div></div>
+        <button class="btn primary" type="button" data-open="contact">Ask for this quote</button>
+      </div>
     </div>
-    <p class="note">Introductory prices for pilot schools. Payment gateway charges are passed through with no markup.</p>
   </section></div>
 
   <section class="block">
     <div class="two">
       <div><div class="kicker">Built so far</div><h2>Where the product stands today</h2>
-        <p class="lead">We are starting with a small pilot in Mysuru. There are no live schools yet, so you won’t see user numbers here until there are real ones.</p></div>
+        <p class="lead">We are starting with a small pilot around Mysuru. There are no live schools yet, so user numbers will appear here once they are real.</p></div>
       <div class="steps">
         <div class="step done"><b>Market research and plan</b><span>Checked the main school ERPs in India and where they fall short.</span></div>
         <div class="step done"><b>First version of the web app</b><span>Email-code sign-in, admissions, fees, attendance, editable class labels, signed TCs with QR checks.</span></div>
-        <div class="step"><b>Server on AWS Mumbai</b><span>In progress. Shared data, real email codes, certificates anyone can verify.</span></div>
-        <div class="step"><b>Bus tracking and the Android app</b><span>Next. Live bus map and a next-stop alert to parents.</span></div>
-        <div class="step"><b>Pilot schools</b><span>Two or three schools around Mysuru run a full term on it.</span></div>
+        <div class="step done"><b>Server for many institutions</b><span>Each school’s data kept apart, roles checked on every request, tested and ready to deploy on AWS Mumbai.</span></div>
+        <div class="step"><b>Android app for families</b><span>Next. Fees, attendance, homework, live bus and documents.</span></div>
+        <div class="step"><b>Pilot schools</b><span>Two or three schools run a full term on it.</span></div>
       </div>
     </div>
   </section>
@@ -152,36 +231,54 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
   <section class="block" style="padding-top:0">
     <div class="kicker">Built to scale</div>
     <h2>Ready for the morning rush</h2>
-    <p class="lead">8:30 AM, when every teacher marks attendance and every parent checks the bus, is the hardest minute of the day. The system is designed for that peak.</p>
+    <p class="lead">8:30 AM, when every teacher marks attendance and every parent checks the bus, is the hardest minute of the day. The system is designed for that peak, across every campus at once.</p>
     <div class="stats">
       <div class="stat"><b>5,000</b><span>people at the same moment, the design target</span></div>
-      <div class="stat"><b>2+</b><span>data centres in Mumbai, so one failure doesn’t stop the app</span></div>
-      <div class="stat"><b>India</b><span>student data stays in AWS Mumbai, backups in Hyderabad</span></div>
+      <div class="stat"><b>100s</b><span>of institutions on one system, each kept apart</span></div>
+      <div class="stat"><b>India</b><span>student data stays in AWS Mumbai</span></div>
       <div class="stat"><b>0</b><span>passwords stored, sign-in is by email code</span></div>
     </div>
-    <div class="arch"><div>Web and Android apps</div><em>→</em><div>CDN</div><em>→</em><div>API that grows with load</div><em>→</em><div>Database with automatic backups</div><em>→</em><div>Signing key in AWS KMS</div></div>
   </section>
 
   <div class="cta"><section class="block">
     <h2>Bring your school on board</h2>
-    <p class="lead">Try the web app with sample accounts today. The Android app for parents comes next.</p>
-    <div class="row">
-      <a class="btn primary" href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Open the web app</a>
-      <button class="btn dark" type="button" data-soon><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5v17l14-8.5z"/></svg><span class="two"><small>Android app</small>Coming soon</span></button>
-    </div>
-    <p class="soon" role="status">The Android app is being built. It goes on Google Play after the pilot.</p>
+    <p class="lead">See the web app with sample accounts, or tell us about your institution and we’ll set up a pilot.</p>
+    <div class="row"><button class="btn primary" type="button" data-open="apps">Get the app</button><button class="btn glass" type="button" data-open="contact">Contact us</button></div>
   </section></div>
   <footer><span>School ERP · made in Mysuru</span><span>Sample story and characters. Prices are introductory and may change.</span></footer>
 </div>
+<button class="sales" type="button" data-open="contact">Contact sales</button>
+
+<div class="modal" id="apps" role="dialog" aria-modal="true" aria-labelledby="appsT"><div class="sheet">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="appsT">Which app do you need?</h2><p>Pick the one that fits you.</p>
+  <div class="choose">
+    <a class="opt" href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><div><b>Web app</b><span>For schools, colleges and organisations that run the ERP: admins, principals, office staff and teachers.</span></div></a>
+    <button class="opt" type="button" id="playBtn"><i><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg></i><div><b>Mobile app on Google Play</b><span>For parents, students and people your school gives access to.</span></div></button>
+    <p class="msg" id="playMsg" role="status"></p>
+  </div>
+</div></div>
+
+<div class="modal" id="contact" role="dialog" aria-modal="true" aria-labelledby="conT"><div class="sheet">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h2 id="conT">Talk to us</h2><p>Tell us about your institution and we’ll reply with a quote and a pilot plan.</p>
+  <form class="form" id="cform">
+    <div class="pair"><div><label for="fName">Your name</label><input id="fName" required autocomplete="name"></div><div><label for="fOrg">School, college or group</label><input id="fOrg" required></div></div>
+    <div class="pair"><div><label for="fMail">Email</label><input id="fMail" type="email" required autocomplete="email"></div><div><label for="fStu">Number of students</label><input id="fStu" type="number" inputmode="numeric" min="1"></div></div>
+    <div><label for="fNote">Message</label><textarea id="fNote" rows="3" placeholder="What would you like to know?"></textarea></div>
+    <button class="btn primary" type="submit">Send</button>
+    <p class="msg" id="cMsg" role="status"></p>
+  </form>
+</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
+const CONTACT_EMAIL = 'demoerp@zohomail.in'; // set this to the address that should receive enquiries
 const IC = {
   sun:'<path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"/><circle cx="12" cy="12" r="3.5"/>',
-  drop:'<path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z"/>',
   bag:'<rect x="5" y="7" width="14" height="13" rx="3"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7M5 12h14"/>',
-  bus:'<rect x="4" y="4" width="16" height="13" rx="3"/><path d="M4 11h16M8 20v-3M16 20v-3"/><circle cx="8.5" cy="14" r=".8"/><circle cx="15.5" cy="14" r=".8"/>',
+  bus:'<rect x="4" y="4" width="16" height="13" rx="3"/><path d="M4 11h16M8 20v-3M16 20v-3"/>',
   check:'<rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
   home:'<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/>',
   book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
@@ -189,212 +286,338 @@ const IC = {
   wallet:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 9.5h18M16.5 14h1.5"/>',
   cert:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14.5h5"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 4.7"/>',
-  sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
+  sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'
 };
 const svg = k => '<svg viewBox="0 0 24 24">' + IC[k] + '</svg>';
 const CH = [
-  {t:'6:30 AM', h:'Wake up', p:'Ananya’s alarm rings and the sun is coming up over Mysuru.', i:'sun', a:'Today', b:'Maths test in period 2, PE uniform day'},
-  {t:'6:45 AM', h:'Bath time', p:'Warm water, lots of bubbles, and a song she can’t stop singing.', i:'drop', a:'Reminder', b:'Library book due back today'},
-  {t:'7:15 AM', h:'Get ready', p:'Uniform on, hair done, homework packed in the bag.', i:'bag', a:'Homework', b:'2 tasks due today, both marked done'},
-  {t:'7:40 AM', h:'Off to school', p:'The yellow bus turns into her street right on time.', i:'bus', a:'Bus alert', b:'Bus is one stop away. Sent by push and WhatsApp'},
-  {t:'9:00 AM', h:'Listen in class', p:'Hands up for every question in science today.', i:'check', a:'Attendance', b:'Marked present in one tap by her teacher'},
-  {t:'3:30 PM', h:'Back home', p:'The bus drops her at the gate, and there’s a snack waiting.', i:'home', a:'Parent app', b:'Dropped home at 3:32 PM. Term fee receipt ready'},
+  {t:'6:30 AM', h:'Good morning', p:'Ananya stretches as the sun comes up over Mysuru.', i:'sun', a:'Today', b:'Maths test in period 2, PE uniform day'},
+  {t:'7:15 AM', h:'Get ready', p:'Uniform on, ribbons tied, homework packed in the bag.', i:'bag', a:'Homework', b:'2 tasks due today, both marked done'},
+  {t:'7:40 AM', h:'Off to school', p:'She waves as the yellow bus turns into her street.', i:'bus', a:'Bus alert', b:'Bus is one stop away. Sent by push and WhatsApp'},
+  {t:'9:00 AM', h:'In class', p:'Hand up for every question in science today.', i:'check', a:'Attendance', b:'Marked present in one tap by her teacher'},
+  {t:'3:30 PM', h:'Back home', p:'The bus drops her at the gate, right on time.', i:'home', a:'Parent app', b:'Dropped home at 3:32 PM. Term fee receipt ready'},
   {t:'6:00 PM', h:'Read and revise', p:'Notes, a short quiz and tomorrow’s homework, all on one screen.', i:'book', a:'Learning', b:'Science quiz: 8 out of 10'},
-  {t:'9:30 PM', h:'Sleep', p:'Lights out. Years from now, her TC and certificates will be one tap away.', i:'moon', a:'Records', b:'Every certificate signed and checkable by QR'}
+  {t:'9:30 PM', h:'Good night', p:'Lights out. Years from now, her TC and certificates will be one tap away.', i:'moon', a:'Records', b:'Every certificate signed and checkable by QR'}
 ];
 document.getElementById('story').innerHTML = CH.map((c, n) => `<section class="chap" data-n="${n}"><div class="card"><span class="time">${c.t}</span><h2>${c.h}</h2><p>${c.p}</p><div class="ping"><i>${svg(c.i)}</i><div><b>${c.a}</b><span>${c.b}</span></div></div></div></section>`).join('');
 document.getElementById('dots').innerHTML = CH.map(() => '<span></span>').join('');
 const FEATS = [
+  ['layers','Many campuses, one system','Groups run every school and college from one login, with each campus’s data kept apart.'],
   ['users','Enquiries to admissions','Track every enquiry, call and visit, then admit in one click with the fee plan set.'],
   ['wallet','Fees and online payment','UPI, cards and net banking. Receipts only after the payment is confirmed.'],
   ['check','Attendance','One tap per class. Parents get a notification when their child is marked absent.'],
   ['bus','School bus tracking','Live map for parents and an alert when the bus is one stop away.'],
   ['book','Learning area','Homework, notes, videos and quizzes for every class.'],
   ['cert','Verified TCs and certificates','Parents request online, the principal signs digitally, any school checks it by QR.'],
-  ['sliders','Your school’s own words','Class, standard, grade or semester. Sections and fee heads are editable too.'],
-  ['home','Parent and student app','Fees, attendance, homework, bus and documents for every child in one place.']
+  ['sliders','Your own words','Class, standard, grade, semester or batch. Sections and fee heads are editable too.']
 ];
 document.getElementById('feats').innerHTML = FEATS.map(f => `<div class="feat"><div class="ic">${svg(f[0])}</div><h3>${f[1]}</h3><p>${f[2]}</p></div>`).join('');
-document.querySelectorAll('[data-soon]').forEach(b => b.addEventListener('click', () => {const s = b.closest('.row').nextElementSibling; if (s) s.style.display = 'block';}));
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (!reduce) document.querySelectorAll('.feat').forEach(el => {
-  el.addEventListener('pointermove', e => {const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; el.style.transform = `perspective(700px) rotateX(${-y * 10}deg) rotateY(${x * 12}deg) translateZ(0)`;});
-  el.addEventListener('pointerleave', () => {el.style.transform = '';});
+// Pricing tiers (introductory, per student per year, before GST)
+const TIERS = [[500, 250, 'Single schools'], [2000, 210, 'Large schools and colleges'], [10000, 170, 'School groups'], [Infinity, 130, 'Universities and big groups']];
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const tierFor = s => TIERS.findIndex(t => s <= t[0]);
+const label = i => i === 0 ? 'Up to 500' : i === TIERS.length - 1 ? 'Over ' + TIERS[i - 1][0].toLocaleString('en-IN') : (TIERS[i - 1][0] + 1).toLocaleString('en-IN') + ' to ' + TIERS[i][0].toLocaleString('en-IN');
+const rows = document.getElementById('tierRows');
+const calc = () => {
+  const s = Math.max(1, Math.round(+document.getElementById('cStu').value || 1)), c = Math.max(1, Math.round(+document.getElementById('cCam').value || 1)), i = tierFor(s), rate = TIERS[i][1];
+  rows.innerHTML = TIERS.map((t, n) => `<tr class="${n === i ? 'on' : ''}"><td>${label(n)}</td><td>${t[2]}</td><td>${inr(t[1])}</td></tr>`).join('');
+  const year = s * rate, setup = 10000 * c;
+  document.getElementById('cYear').textContent = inr(year) + ' a year';
+  document.getElementById('cSub').textContent = `${s.toLocaleString('en-IN')} students at ${inr(rate)} each, about ${inr(year / 12)} a month. First year also has ${inr(setup)} setup for ${c} campus${c > 1 ? 'es' : ''}. GST extra.`;
+};
+['cStu', 'cCam'].forEach(id => document.getElementById(id).addEventListener('input', calc)); calc();
+
+// Dialogs
+let lastFocus = null;
+const open = id => {lastFocus = document.activeElement; const m = document.getElementById(id); m.classList.add('open'); (m.querySelector('input,a.opt,button.opt') || m.querySelector('[data-close]')).focus();};
+const close = m => {m.classList.remove('open'); lastFocus && lastFocus.focus();};
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
+document.querySelectorAll('.modal').forEach(m => {m.addEventListener('click', e => {if (e.target === m || e.target.closest('[data-close]')) close(m);});});
+addEventListener('keydown', e => {if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(close);});
+document.getElementById('playBtn').addEventListener('click', () => {document.getElementById('playMsg').textContent = 'The Android app goes on Google Play after the pilot. Ask your school for access, and we’ll let you know when it’s ready.';});
+document.getElementById('cform').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim(), msg = document.getElementById('cMsg');
+  if (!CONTACT_EMAIL) {msg.textContent = 'Thanks. Our contact email is being set up, so please check back shortly.'; return;}
+  const body = `Name: ${v('fName')}\nInstitution: ${v('fOrg')}\nEmail: ${v('fMail')}\nStudents: ${v('fStu')}\n\n${v('fNote')}`;
+  location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('School ERP enquiry from ' + v('fOrg')) + '&body=' + encodeURIComponent(body);
+  msg.textContent = 'Your email app should open with the message ready. If it doesn’t, write to ' + CONTACT_EMAIL + '.';
 });
 
+// Glossy 3D objects on glass stands: a graduation cap, a certificate shield and a school bus.
+// mountGlossy(canvas, THREE) works with three.js r128 and later. Returns a stop function.
+function mountGlossy(canvas, T) {
+  let R;
+  try {R = new T.WebGLRenderer({canvas, antialias: true, alpha: true});} catch (e) {return () => {};}
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new T.Scene();
+  const cam = new T.PerspectiveCamera(32, 1, .1, 100);
+  scene.add(new T.HemisphereLight(0xffffff, 0x5566ff, 1));
+  const key = new T.DirectionalLight(0xffffff, 1.3); key.position.set(4, 8, 6); scene.add(key);
+  const rim = new T.PointLight(0x8fa2ff, 1.6, 30); rim.position.set(-5, 3, 4); scene.add(rim);
+  const shine = (c, r = .22) => new T.MeshPhysicalMaterial({color: c, metalness: .15, roughness: r, clearcoat: 1, clearcoatRoughness: .12});
+  const glass = new T.MeshPhysicalMaterial({color: 0xa9b8ff, metalness: 0, roughness: .08, transparent: true, opacity: .5, clearcoat: 1});
+  const mesh = (g, m, x = 0, y = 0, z = 0, p = scene) => {const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o;};
+
+  const items = [];
+  const stand = (x, h) => {
+    const g = new T.Group(); g.position.x = x; scene.add(g);
+    mesh(new T.BoxGeometry(1.7, h, 1.7), glass, 0, h / 2, 0, g);
+    for (let i = -1; i <= 1; i += 2) mesh(new T.BoxGeometry(.02, h, 1.7), shine(0xc9d3ff, .1), i * .42, h / 2, .86, g);
+    mesh(new T.BoxGeometry(1.8, .08, 1.8), shine(0xdfe5ff, .1), 0, h + .04, 0, g);
+    const top = new T.Group(); top.position.y = h + .9; g.add(top); items.push(top);
+    return top;
+  };
+  // graduation cap
+  const cap = stand(-2.7, 1.6);
+  mesh(new T.CylinderGeometry(.5, .6, .45, 32), shine(0x1b2a8f), 0, -.15, 0, cap);
+  const board = mesh(new T.BoxGeometry(1.6, .1, 1.6), shine(0x22339f), 0, .12, 0, cap); board.rotation.y = Math.PI / 4;
+  mesh(new T.SphereGeometry(.07, 16, 12), shine(0xffc83d), 0, .19, 0, cap);
+  const cord = mesh(new T.CylinderGeometry(.02, .02, .55, 8), shine(0xffc83d), .55, -.08, .2, cap); cord.rotation.z = .2;
+  mesh(new T.CylinderGeometry(.06, .1, .2, 12), shine(0xffc83d), .6, -.4, .2, cap);
+  cap.rotation.x = .25;
+  // certificate shield with a check mark
+  const shield = stand(0, 2.3);
+  const s = new T.Shape();
+  s.moveTo(0, 1); s.quadraticCurveTo(.5, .85, .85, .85); s.lineTo(.85, .1); s.quadraticCurveTo(.8, -.7, 0, -1.05); s.quadraticCurveTo(-.8, -.7, -.85, .1); s.lineTo(-.85, .85); s.quadraticCurveTo(-.5, .85, 0, 1);
+  const sg = new T.ExtrudeGeometry(s, {depth: .28, bevelEnabled: true, bevelThickness: .1, bevelSize: .08, bevelSegments: 5, curveSegments: 24}); sg.center();
+  mesh(sg, shine(0x2f45e0, .18), 0, .1, 0, shield).scale.setScalar(.85);
+  const tick = new T.CatmullRomCurve3([new T.Vector3(-.32, .1, 0), new T.Vector3(-.08, -.16, 0), new T.Vector3(.36, .38, 0)], false, 'catmullrom', 0);
+  mesh(new T.TubeGeometry(tick, 24, .075, 12, false), shine(0xffffff, .3), 0, .1, .26, shield);
+  // school bus
+  const bus = stand(2.7, 1.2);
+  mesh(new T.BoxGeometry(1.5, .7, .8), shine(0xffc83d), 0, 0, 0, bus);
+  mesh(new T.BoxGeometry(1.4, .08, .75), shine(0xffdb70), 0, .38, 0, bus);
+  for (let i = 0; i < 3; i++) mesh(new T.BoxGeometry(.32, .24, .82), shine(0x22339f, .1), -.45 + i * .42, .12, 0, bus);
+  mesh(new T.BoxGeometry(1.52, .08, .82), shine(0x1b1b2b), 0, -.22, 0, bus);
+  [[-.48, .4], [.48, .4], [-.48, -.4], [.48, -.4]].forEach(([x, z]) => {const w = mesh(new T.CylinderGeometry(.15, .15, .1, 20), shine(0x1b1b2b, .4), x, -.36, z, bus); w.rotation.x = Math.PI / 2;});
+  bus.rotation.y = -.5;
+
+  let mx = 0, my = 0, run = true;
+  const onMove = e => {mx = e.clientX / window.innerWidth - .5; my = e.clientY / window.innerHeight - .5;};
+  window.addEventListener('pointermove', onMove, {passive: true});
+  const fit = () => {const w = canvas.clientWidth || 600, h = canvas.clientHeight || 300; R.setSize(w, h, false); cam.aspect = w / h; cam.position.set(0, 2.6, w < 500 ? 13 : 10.5); cam.lookAt(0, 1.7, 0); cam.updateProjectionMatrix();};
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro ? ro.observe(canvas) : fit(); fit();
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = performance.now();
+  const loop = () => {
+    if (!run) return;
+    const t = (performance.now() - t0) / 1000;
+    items.forEach((it, n) => {it.position.y = it.userData.y0 ?? (it.userData.y0 = it.position.y); it.position.y = it.userData.y0 + (still ? 0 : Math.sin(t * 1.4 + n) * .12); it.rotation.y = (n === 2 ? -.5 : 0) + (still ? 0 : Math.sin(t * .6 + n) * .35) + mx * .6;});
+    scene.rotation.x = my * .08;
+    R.render(scene, cam);
+    if (!still) requestAnimationFrame(loop);
+  };
+  loop();
+  return () => {run = false; window.removeEventListener('pointermove', onMove); ro && ro.disconnect(); R.dispose();};
+}
+
+if (window.THREE) {try {mountGlossy(document.getElementById('glossy'), THREE);} catch (e) {console.error(e);}}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduce) document.querySelectorAll('.feat').forEach(el => {
+  el.addEventListener('pointermove', e => {const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; el.style.transform = `perspective(700px) rotateX(${-y * 10}deg) rotateY(${x * 12}deg)`;});
+  el.addEventListener('pointerleave', () => {el.style.transform = '';});
+});
 const chaps = [...document.querySelectorAll('.chap')], dots = [...document.querySelectorAll('#dots span')];
 const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('on', e.isIntersecting)), {threshold: .45});
 chaps.forEach(c => io.observe(c));
 
 /* ---------- 3D scene ---------- */
 const canvas = document.getElementById('scene');
+const fallback = () => {canvas.style.background = 'linear-gradient(#ffc9a3,#2b3aa0)';};
 let gl = null;
 try {gl = window.THREE && new THREE.WebGLRenderer({canvas, antialias: true});} catch (e) {gl = null;}
-if (!gl) {canvas.style.background = 'linear-gradient(#f7c59f,#2b3aa0)';}
+if (!gl) fallback();
 else try {
   const T = THREE, R = gl;
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
-  const cam = new T.PerspectiveCamera(42, 1, .1, 400);
+  const cam = new T.PerspectiveCamera(40, 1, .1, 400);
   const hemi = new T.HemisphereLight(0xffffff, 0x88aa77, .7); scene.add(hemi);
   const sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, {left: -20, right: 20, top: 20, bottom: -20, far: 80}); scene.add(sun, sun.target);
-  const M = (c, o = {}) => new T.MeshStandardMaterial({color: c, flatShading: true, roughness: .8, ...o});
-  const box = (w, h, d, c, x, y, z, p = scene) => {const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m;};
-  const cyl = (rt, rb, h, c, x, y, z, p = scene, seg = 16) => {const m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), M(c)); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m;};
-  const ball = (r, c, x, y, z, p = scene, o) => {const m = new T.Mesh(new T.SphereGeometry(r, 20, 14), M(c, o)); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m;};
+  Object.assign(sun.shadow.camera, {left: -18, right: 18, top: 18, bottom: -18, far: 80}); scene.add(sun, sun.target);
+  // Toon shading: three soft bands
+  const ramp = new T.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, T.LuminanceFormat); ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
+  const M = (c, o = {}) => new T.MeshToonMaterial({color: c, gradientMap: ramp, ...o});
+  const add = (geo, c, x, y, z, p = scene, o) => {const m = new T.Mesh(geo, c.isMaterial ? c : M(c, o)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m;};
+  const box = (w, h, d, c, x, y, z, p) => add(new T.BoxGeometry(w, h, d), c, x, y, z, p);
+  const cyl = (rt, rb, h, c, x, y, z, p, seg = 20) => add(new T.CylinderGeometry(rt, rb, h, seg), c, x, y, z, p);
+  const ball = (r, c, x, y, z, p, o) => add(new T.SphereGeometry(r, 24, 16), c, x, y, z, p, o);
 
-  // ground, road, houses
+  // ground, road, houses, trees
   const ground = new T.Mesh(new T.PlaneGeometry(400, 60), M(0x9fd38a)); ground.rotation.x = -Math.PI / 2; ground.position.x = 70; ground.receiveShadow = true; scene.add(ground);
-  box(76, .05, 3, 0x5b6275, 66, .03, 3.2);
-  for (let x = 30; x < 104; x += 3) box(1.2, .06, .14, 0xffffff, x, .06, 3.2);
+  box(84, .05, 3, 0x5b6275, 62, .03, 6);
+  for (let x = 21; x < 104; x += 3) box(1.2, .06, .14, 0xffffff, x, .06, 6);
   const roofs = [0xe76f51, 0x2a9d8f, 0x8e7dbe, 0xf4a261];
-  for (let i = 0; i < 9; i++) {const x = 34 + i * 7.5; box(3, 2.4, 3, 0xfff4e0, x, 1.2, -4); const r = new T.Mesh(new T.ConeGeometry(2.5, 1.6, 4), M(roofs[i % 4])); r.position.set(x, 3.2, -4); r.rotation.y = Math.PI / 4; r.castShadow = true; scene.add(r);}
-  for (let i = 0; i < 14; i++) {const x = 6 + i * 9.3, z = -7 - (i % 3); cyl(.15, .2, 1.2, 0x7a5232, x, .6, z); ball(1, i % 2 ? 0x4caf50 : 0x6cc070, x, 1.9, z);}
+  for (let i = 0; i < 9; i++) {const x = 32 + i * 7.5; box(3, 2.4, 3, 0xfff4e0, x, 1.2, -4.5); const r = add(new T.ConeGeometry(2.5, 1.6, 4), roofs[i % 4], x, 3.2, -4.5); r.rotation.y = Math.PI / 4; box(.7, .7, .05, 0xbfe3ff, x - .7, 1.5, -2.98); box(.7, .7, .05, 0xbfe3ff, x + .7, 1.5, -2.98);}
+  const trees = [];
+  for (let i = 0; i < 16; i++) {const x = 4 + i * 8.3, z = -8 - (i % 3); const g = new T.Group(); g.position.set(x, 0, z); scene.add(g); cyl(.15, .2, 1.2, 0x7a5232, 0, .6, 0, g); ball(1, i % 2 ? 0x4caf50 : 0x6cc070, 0, 1.9, 0, g); ball(.7, 0x5cbf60, .5, 2.5, .2, g); trees.push(g);}
+  // clouds and birds
+  const clouds = [];
+  for (let i = 0; i < 12; i++) {const g = new T.Group(); [[0, 0, 1.4], [1.3, -.2, 1], [-1.2, -.25, 1.05], [.4, .5, .9]].forEach(([x, y, r]) => ball(r, 0xffffff, x, y, 0, g)); g.position.set(i * 12 - 8, 11 + (i % 3) * 2, -24 - (i % 4) * 4); g.scale.setScalar(.8 + (i % 3) * .3); scene.add(g); clouds.push(g);}
+  const birds = [];
+  for (let i = 0; i < 5; i++) {const g = new T.Group(); const w1 = box(.6, .04, .16, 0x333344, -.3, 0, 0, g), w2 = box(.6, .04, .16, 0x333344, .3, 0, 0, g); g.userData = {w1, w2, o: i * 1.3}; scene.add(g); birds.push(g);}
 
-  // room builder: floor + two walls (cutaway)
   const room = (x, wall, floor) => {box(8, .2, 7, floor, x, .1, 0); box(8, 5, .2, wall, x, 2.6, -3.4); box(.2, 5, 7, wall, x - 4, 2.6, 0);};
-  // 0 bedroom
-  room(0, 0xffe8d6, 0xc9a27e);
-  box(3.4, .6, 2, 0x8d6e63, 1.2, .6, -1.9); box(3.2, .35, 1.8, 0xffffff, 1.2, 1, -1.9); box(1.2, .3, 1, 0xa5c8ff, .1, 1.3, -1.9); box(.2, 1.6, 2, 0x8d6e63, -.5, 1.2, -1.9);
-  const blanket = box(2, .2, 1.85, 0x7b8cff, 2, 1.25, -1.9);
-  box(2.2, 1.6, .1, 0xbfe3ff, -1, 3, -3.28); box(2.4, .12, .2, 0xffffff, -1, 3.85, -3.25); box(2.4, .12, .2, 0xffffff, -1, 2.15, -3.25);
-  cyl(.25, .25, .3, 0xff6b6b, 3.2, .45, 1.6);
-  // 1 bathroom
-  room(12, 0xd8f3ff, 0xe0e6ee);
-  box(3.6, 1, 1.8, 0xffffff, 12.5, .6, -2); box(3.2, .2, 1.4, 0x7fd3ff, 12.5, 1.05, -2);
-  const bubbles = []; for (let i = 0; i < 14; i++) bubbles.push(ball(.12 + Math.random() * .16, 0xffffff, 11 + Math.random() * 3, 1.3, -2 + Math.random(), scene, {transparent: true, opacity: .85, roughness: .1}));
-  box(.8, 1.4, .1, 0xff9fb0, 9.5, 2.4, -3.25);
-  // 2 getting ready
-  room(24, 0xfff1c9, 0xc9a27e);
-  box(2.4, 3.6, 1, 0xa1887f, 21.8, 1.9, -2.7); box(1.2, 2, .05, 0xd6ecff, 25, 2.4, -3.27);
-  const bag = box(.9, 1, .5, 0xe63946, 26.6, 1.6, -3);
-  // 3 bus stop + bus
-  cyl(.06, .06, 2.4, 0x555555, 33, 1.2, 5); box(.9, .5, .06, 0x2b3aa0, 33, 2.3, 5);
+  const bed = (x, wood, sheet, quilt) => {box(3.4, .55, 2, wood, x, .45, -1.9); box(3.2, .35, 1.85, sheet, x, .9, -1.9); box(.25, 1.7, 2, wood, x - 1.6, 1.05, -1.9); box(.9, .25, 1.3, 0xffffff, x - 1.05, 1.18, -1.9); return box(2.1, .22, 1.9, quilt, x + .55, 1.12, -1.9);};
+  // 0 bedroom at sunrise
+  room(0, 0xffe3cc, 0xc9a27e); bed(1.4, 0x8d6e63, 0xffffff, 0x7b8cff);
+  box(2.4, 1.8, .1, 0xbfe3ff, -1, 3, -3.28); box(2.6, .14, .2, 0xffffff, -1, 3.95, -3.25); box(2.6, .14, .2, 0xffffff, -1, 2.05, -3.25); box(.14, 1.9, .2, 0xffffff, -1, 3, -3.24);
+  box(1.4, 1, .06, 0xffc83d, 2.6, 3.2, -3.28); cyl(.25, .25, .3, 0xff6b6b, 3.4, .45, 1.4); box(.8, .8, .8, 0xc49a6c, 3.4, .1, 1.4);
+  // 1 getting ready
+  room(12, 0xfff1c9, 0xc9a27e);
+  box(2.4, 3.6, 1, 0xa1887f, 9.8, 1.9, -2.7); box(.05, 3.2, .05, 0x6d4c41, 9.8, 1.9, -2.18);
+  box(1.3, 2.2, .06, 0xd6ecff, 13, 2.4, -3.27); box(1.5, 2.4, .04, 0xffffff, 13, 2.4, -3.3);
+  const hookBag = box(.9, 1, .5, 0xe63946, 14.8, 1.7, -3);
+  box(1.6, .1, .8, 0xc49a6c, 15, .9, -.8); box(.5, .3, .4, 0x4361ee, 15.2, 1.1, -.8);
+  // 2 bus stop and bus
+  cyl(.06, .06, 2.4, 0x555555, 25.4, 1.2, 7.9); box(1, .55, .06, 0x2b3aa0, 25.4, 2.3, 7.9);
   const bus = new T.Group(); scene.add(bus);
-  box(5.4, 2, 2.1, 0xffc83d, 0, 1.4, 0, bus); box(5.42, .25, 2.12, 0x222222, 0, .55, 0, bus);
-  for (let i = 0; i < 4; i++) box(.9, .7, 2.14, 0x2b3a55, -1.9 + i * 1.15, 1.85, 0, bus);
-  box(.06, .8, 1.7, 0x2b3a55, 2.72, 1.8, 0, bus);
-  [[-1.7, 1.05], [1.7, 1.05], [-1.7, -1.05], [1.7, -1.05]].forEach(([x, z]) => {const w = cyl(.45, .45, .3, 0x222222, x, .45, z, bus); w.rotation.x = Math.PI / 2;});
-  bus.position.set(36, 0, 3.2);
-  // 4 school + classroom
-  box(14, 6, 5, 0xf6efe4, 74, 3, -8); const sr = new T.Mesh(new T.ConeGeometry(10.5, 2.4, 4, 1), M(0xd1495b)); sr.position.set(74, 7.2, -8); sr.rotation.y = Math.PI / 4; sr.scale.set(1, 1, .4); sr.castShadow = true; scene.add(sr);
-  box(1.8, 2.6, .1, 0x8d6e63, 74, 1.3, -5.45); cyl(.06, .06, 5, 0xdddddd, 66, 2.5, -4.5); box(1.2, .7, .05, 0xff9933, 66.6, 4.6, -4.5);
-  room(72, 0xe8f0ff, 0xb08b68); box(5, 2.2, .1, 0x22403a, 72.5, 2.8, -3.25);
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {box(1.2, .1, .8, 0xc49a6c, 70.4 + c * 1.9, 1, -.6 + r * 1.8); box(.1, .8, .7, 0x8d6e63, 70.4 + c * 1.9, .55, -.6 + r * 1.8);}
-  const mates = []; for (let c = 0; c < 3; c++) {const g = new T.Group(); ball(.28, 0xe0ac69, 0, 1.75, 0, g); cyl(.26, .3, .7, [0x6c8cff, 0x2a9d8f, 0xf4a261][c], 0, 1.25, 0, g); g.position.set(70.4 + c * 1.9, 0, .7); g.visible = c !== 1; scene.add(g); mates.push(g);}
-  // 5 home
-  box(6, 3.6, 4, 0xfff4e0, 96, 1.8, -5); const hr = new T.Mesh(new T.ConeGeometry(4.8, 2.2, 4), M(0x2a9d8f)); hr.position.set(96, 4.7, -5); hr.rotation.y = Math.PI / 4; scene.add(hr); box(1.2, 2, .1, 0x8d6e63, 96, 1, -2.95);
-  // 6 study
+  box(5.6, 2, 2.2, 0xffc83d, 0, 1.45, 0, bus); box(5.62, .28, 2.22, 0x2b2b2b, 0, .58, 0, bus); box(5.4, .12, 2.0, 0xffd76a, 0, 2.5, 0, bus);
+  for (let i = 0; i < 4; i++) box(.95, .7, 2.24, 0x2b3a55, -2 + i * 1.2, 1.9, 0, bus);
+  box(.06, .85, 1.8, 0x2b3a55, 2.82, 1.85, 0, bus); box(.1, .25, .4, 0xfff6c2, 2.84, .95, .7, bus); box(.1, .25, .4, 0xfff6c2, 2.84, .95, -.7, bus);
+  const wheels = [[-1.8, 1.1], [1.8, 1.1], [-1.8, -1.1], [1.8, -1.1]].map(([x, z]) => {const w = cyl(.45, .45, .32, 0x222222, x, .45, z, bus); cyl(.2, .2, .34, 0xbbbbbb, 0, 0, 0, w); return w;});
+  // 3 school and classroom
+  box(14, 6, 5, 0xf6efe4, 64, 3, -8.5); const sr = add(new T.ConeGeometry(10.5, 2.4, 4), 0xd1495b, 64, 7.2, -8.5); sr.rotation.y = Math.PI / 4; sr.scale.set(1, 1, .42);
+  for (let i = 0; i < 5; i++) box(1.2, 1.2, .06, 0xbfe3ff, 58.5 + i * 2.7, 4, -5.98);
+  box(1.8, 2.6, .1, 0x8d6e63, 64, 1.3, -5.95); cyl(.06, .06, 5, 0xdddddd, 56, 2.5, -5);
+  const flag = new T.Group(); flag.position.set(56, 4.6, -5); scene.add(flag); box(1.3, .3, .04, 0xff9933, .65, .25, 0, flag); box(1.3, .3, .04, 0xffffff, .65, 0, 0, flag); box(1.3, .3, .04, 0x138808, .65, -.25, 0, flag);
+  room(72, 0xe8f0ff, 0xb08b68); box(5, 2.2, .1, 0x22403a, 72.5, 2.8, -3.25); box(5.3, 2.5, .06, 0x8d6e63, 72.5, 2.8, -3.3);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {box(1.2, .1, .8, 0xc49a6c, 70.4 + c * 1.9, 1, -.6 + r * 1.8); box(.1, .9, .7, 0x8d6e63, 70.4 + c * 1.9, .5, -.6 + r * 1.8);}
+  const mates = [];
+  // 4 home
+  box(6, 3.6, 4, 0xfff4e0, 92, 1.8, -5); const hr = add(new T.ConeGeometry(4.8, 2.2, 4), 0x2a9d8f, 92, 4.7, -5); hr.rotation.y = Math.PI / 4; box(1.2, 2, .1, 0x8d6e63, 92, 1, -2.95); box(1, 1, .05, 0xfff3b0, 90, 2.2, -2.97); box(1, 1, .05, 0xfff3b0, 94, 2.2, -2.97);
+  for (let i = 0; i < 6; i++) box(.12, .7, .12, 0xffffff, 88.5 + i * 1.4, .35, -1.6);
+  // 5 study
   room(108, 0xeaf7e9, 0xc9a27e);
   box(3, .15, 1.4, 0xc49a6c, 108.5, 1.4, -2.2); box(.12, 1.3, 1.2, 0x8d6e63, 107.1, .7, -2.2); box(.12, 1.3, 1.2, 0x8d6e63, 109.9, .7, -2.2);
-  box(1, .08, .7, 0xffffff, 108.3, 1.52, -2); box(.9, .12, .6, 0x4361ee, 109.3, 1.54, -2.3);
-  cyl(.05, .05, .9, 0x333333, 107.5, 1.9, -2.6); const shade = new T.Mesh(new T.ConeGeometry(.35, .4, 16, 1, true), M(0xffc83d, {side: T.DoubleSide})); shade.position.set(107.6, 2.4, -2.4); scene.add(shade);
+  box(1, .06, .7, 0xffffff, 108.5, 1.51, -1.9); box(.9, .12, .6, 0x4361ee, 109.4, 1.54, -2.3); box(.8, .3, .55, 0xe63946, 109.4, 1.75, -2.3);
+  cyl(.05, .05, .9, 0x333333, 107.5, 1.9, -2.6); const shade = add(new T.ConeGeometry(.35, .4, 20, 1, true), M(0xffc83d, {side: T.DoubleSide}), 107.6, 2.4, -2.4);
   const lamp = new T.PointLight(0xffd27a, 0, 7); lamp.position.set(107.7, 2.2, -2.2); scene.add(lamp);
-  // 7 night bedroom
-  room(120, 0x26315f, 0x7a5a45);
-  box(3.4, .6, 2, 0x5d4037, 121, .6, -1.9); box(3.2, .35, 1.8, 0xe8eaf6, 121, 1, -1.9); box(.2, 1.6, 2, 0x5d4037, 119.3, 1.2, -1.9);
-  box(2.2, .25, 1.85, 0x7b8cff, 121.6, 1.3, -1.9);
-  const night = new T.PointLight(0x9fb4ff, 0, 8); night.position.set(119, 3, 0); scene.add(night);
-  // sky bodies and stars
+  // 6 night bedroom
+  room(120, 0x26315f, 0x7a5a45); const quilt = bed(121.4, 0x5d4037, 0xe8eaf6, 0x7b8cff);
+  box(1.8, 1.2, .1, 0x0e1638, 118.5, 3, -3.28);
+  const night = new T.PointLight(0x9fb4ff, 0, 9); night.position.set(119, 3, 0); scene.add(night);
+  // sky bodies, stars, fireflies
   const sunBall = ball(2.2, 0xffd166, 0, 18, -40, scene, {emissive: 0xffb703, emissiveIntensity: 1});
   const moon = ball(1.6, 0xf1f1ff, 0, 18, -40, scene, {emissive: 0xc8ccff, emissiveIntensity: .8});
-  const sg = new T.BufferGeometry(), sp = []; for (let i = 0; i < 500; i++) sp.push(Math.random() * 300 - 60, 10 + Math.random() * 40, -30 - Math.random() * 30);
-  sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
-  const stars = new T.Points(sg, new T.PointsMaterial({color: 0xffffff, size: .35, transparent: true, opacity: 0})); scene.add(stars);
+  const pts = (n, f) => {const g = new T.BufferGeometry(), a = []; for (let i = 0; i < n; i++) a.push(...f()); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); return g;};
+  const stars = new T.Points(pts(500, () => [Math.random() * 300 - 60, 10 + Math.random() * 40, -30 - Math.random() * 30]), new T.PointsMaterial({color: 0xffffff, size: .35, transparent: true, opacity: 0})); scene.add(stars);
+  const flies = new T.Points(pts(60, () => [100 + Math.random() * 28, .5 + Math.random() * 3, -6 + Math.random() * 10]), new T.PointsMaterial({color: 0xfff27a, size: .18, transparent: true, opacity: 0})); scene.add(flies);
 
-  // the student (original character)
-  const kid = new T.Group(); scene.add(kid);
-  const skin = 0xd9a066;
-  const legL = cyl(.11, .11, .7, 0x2b3a55, -.14, .35, 0, kid), legR = cyl(.11, .11, .7, 0x2b3a55, .14, .35, 0, kid);
-  const body = cyl(.3, .36, .85, 0xffffff, 0, 1.1, 0, kid);
-  const armL = cyl(.08, .08, .7, skin, -.42, 1.15, 0, kid), armR = cyl(.08, .08, .7, skin, .42, 1.15, 0, kid);
-  const head = ball(.32, skin, 0, 1.82, 0, kid);
-  const hair = ball(.34, 0x2b1d14, 0, 1.92, -.05, kid); hair.scale.set(1, .75, 1);
-  ball(.13, 0x2b1d14, -.25, 1.72, -.15, kid); ball(.13, 0x2b1d14, .25, 1.72, -.15, kid);
-  ball(.04, 0x111111, -.11, 1.86, .29, kid); ball(.04, 0x111111, .11, 1.86, .29, kid);
-  const pack = box(.5, .55, .22, 0xe63946, 0, 1.15, -.32, kid);
-  const tie = box(.08, .35, .05, 0x2b3aa0, 0, 1.25, .33, kid);
-  const pj = M(0x9fb4ff), uni = M(0xffffff);
+  /* The student: an original chibi-style character */
+  function person(shirtC, bottomC, hairC, skinC, girl) {
+    const k = new T.Group(), skin = M(skinC), shirt = M(shirtC), bottom = M(bottomC), hair = M(hairC);
+    const hip = new T.Group(); hip.position.y = .82; k.add(hip);
+    const legs = [-1, 1].map(s => {const g = new T.Group(); g.position.set(s * .13, 0, 0); hip.add(g); cyl(.08, .07, .55, skin, 0, -.3, 0, g); cyl(.085, .085, .18, 0xffffff, 0, -.5, 0, g); const sh = ball(.12, 0x1d1d2b, 0, -.62, .05, g); sh.scale.set(1, .6, 1.5); return g;});
+    add(girl ? new T.CylinderGeometry(.27, .42, .36, 20) : new T.CylinderGeometry(.3, .32, .3, 20), bottom, 0, .02, 0, hip);
+    const torso = new T.Group(); torso.position.y = .18; hip.add(torso);
+    add(new T.CylinderGeometry(.26, .3, .5, 20), shirt, 0, .22, 0, torso);
+    const collar = add(new T.TorusGeometry(.17, .045, 8, 20), M(0xffffff), 0, .47, 0, torso); collar.rotation.x = Math.PI / 2;
+    const tie = box(.07, .26, .03, 0x2b3aa0, 0, .32, .27, torso);
+    const arms = [-1, 1].map(s => {const g = new T.Group(); g.position.set(s * .33, .42, 0); torso.add(g); cyl(.085, .075, .26, shirt, 0, -.12, 0, g); cyl(.065, .06, .26, skin, 0, -.36, 0, g); ball(.075, skin, 0, -.52, 0, g); g.rotation.z = s * .12; return g;});
+    const head = new T.Group(); head.position.y = .92; torso.add(head);
+    const face = ball(.4, skin, 0, 0, 0, head); face.scale.set(1, .95, .95);
+    [-1, 1].forEach(s => ball(.08, skin, s * .39, -.02, 0, head));
+    const cap = add(new T.SphereGeometry(.43, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2.1), hair, 0, .04, -.03, head); cap.rotation.x = -.25;
+    box(.62, .14, .12, hair, 0, .27, .3, head);
+    if (girl) [-1, 1].forEach(s => {ball(.15, hair, s * .42, -.05, -.15, head); box(.14, .06, .1, 0xe63946, s * .4, .08, -.12, head);});
+    const eyes = [-1, 1].map(s => {const g = new T.Group(); g.position.set(s * .15, .02, .34); head.add(g); const w = ball(.085, 0xffffff, 0, 0, 0, g); w.scale.set(1, 1.15, .5); ball(.05, 0x1a1a2e, 0, -.005, .03, g); ball(.016, 0xffffff, .018, .02, .06, g); return g;});
+    [-1, 1].forEach(s => {const c = ball(.06, 0xff9aa8, s * .24, -.1, .32, head); c.scale.set(1, .6, .4);});
+    const smile = add(new T.TorusGeometry(.07, .014, 6, 16, Math.PI), M(0x7a2e2e), 0, -.12, .37, head); smile.rotation.z = Math.PI;
+    const pack = new T.Group(); pack.position.set(0, .22, -.3); torso.add(pack);
+    box(.46, .5, .2, 0xe63946, 0, 0, 0, pack); box(.32, .2, .06, 0xc1121f, 0, -.1, -.12, pack); [-1, 1].forEach(s => box(.05, .5, .05, 0x8d0f19, s * .17, .05, .2, pack));
+    k.userData = {hip, legs, arms, head, eyes, torso, pack, tie, shirt, bottom};
+    return k;
+  }
+  const kid = person(0xffffff, 0x2b3aa0, 0x2b1d14, 0xd9a066, true); scene.add(kid);
+  const K = kid.userData, uniShirt = K.shirt.color.getHex(), uniBottom = K.bottom.color.getHex();
+  for (let c = 0; c < 3; c++) {if (c === 1) continue; const m = person([0xffffff, 0xffffff, 0xffffff][c], 0x2b3aa0, [0x1b1b1b, 0, 0x3b2314][c], [0xc68642, 0, 0xe0ac69][c], c === 2); m.position.set(70.4 + c * 1.9, -.05, .7); m.rotation.y = Math.PI * .8; m.userData.pack.visible = false; scene.add(m); mates.push(m);}
 
-  // story stops: where the student is, where the camera looks, sky colour
   const STOPS = [
-    {x: 0, kx: 1.4, kz: .2, sky: [0xffc9a3, 0xbfd9ff], sun: .7, night: 0},
-    {x: 12, kx: 12.5, kz: .6, sky: [0xbfe3ff, 0xe8f6ff], sun: 1, night: 0},
-    {x: 24, kx: 24.6, kz: .4, sky: [0xa8d8ff, 0xe3f2ff], sun: 1.1, night: 0},
-    {x: 46, kx: 33.6, kz: 5.2, sky: [0x8fcfff, 0xe0f1ff], sun: 1.2, night: 0, bus: [36, 62]},
+    {x: 0, kx: 1.4, kz: .4, sky: [0xffc9a3, 0xbfd9ff], sun: .7, night: 0},
+    {x: 12, kx: 12.6, kz: .2, sky: [0xa8d8ff, 0xe3f2ff], sun: 1.1, night: 0},
+    {x: 30, kx: 26.4, kz: 8.1, sky: [0x8fcfff, 0xe0f1ff], sun: 1.2, night: 0},
     {x: 72, kx: 72.3, kz: .7, sky: [0x8fcfff, 0xe0f1ff], sun: 1.2, night: 0},
-    {x: 92, kx: 96, kz: -1.8, sky: [0xffd59a, 0xffe9c7], sun: 1, night: 0, bus: [80, 94]},
+    {x: 90, kx: 92, kz: -1.6, sky: [0xffd59a, 0xffe9c7], sun: 1, night: 0},
     {x: 108, kx: 108.5, kz: -.9, sky: [0x3b4a8c, 0x6d5b9c], sun: .35, night: .6},
-    {x: 120, kx: 121, kz: -1.9, sky: [0x0e1638, 0x1d2a5c], sun: .08, night: 1}
+    {x: 120, kx: 121, kz: -.6, sky: [0x0e1638, 0x1d2a5c], sun: .08, night: 1}
   ];
   const skyTop = new T.Color(), skyBot = new T.Color(), cA = new T.Color(), cB = new T.Color();
   const bgCanvas = document.createElement('canvas'); bgCanvas.width = 2; bgCanvas.height = 256; const bgx = bgCanvas.getContext('2d'); const bgTex = new T.CanvasTexture(bgCanvas); scene.background = bgTex;
   scene.fog = new T.Fog(0xffffff, 40, 130);
-  const lerp = (a, b, t) => a + (b - a) * t, ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-  let target = 0, prog = 0, mx = 0, my = 0;
+  const lerp = (a, b, t) => a + (b - a) * t, ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let target = 0, prog = 0, mx = 0, my = 0, lastBx = 30, nextBlink = 2;
   const story = document.getElementById('story');
-  const readScroll = () => {const y = scrollY + innerHeight / 2 - story.offsetTop; target = Math.max(-.5, Math.min(CH.length - 1, y / innerHeight - .5));};
+  const readScroll = () => {const y = scrollY + innerHeight / 2 - story.offsetTop; target = clamp(y / innerHeight - .5, -.5, CH.length - 1);};
   addEventListener('scroll', readScroll, {passive: true});
   addEventListener('pointermove', e => {mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5;}, {passive: true});
-  const size = () => {R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < 700 ? 55 : 42; cam.updateProjectionMatrix();};
+  const size = () => {R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < 700 ? 52 : 40; cam.updateProjectionMatrix();};
   addEventListener('resize', size); size(); readScroll();
 
-  const clock = new T.Clock();
-  let broken = false;
+  const clock = new T.Clock(); let broken = false;
   const frame = () => {
     if (broken) return;
     try {
-    const tm = clock.getElapsedTime();
-    prog += (target - prog) * (reduce ? 1 : .06);
-    const p0 = Math.max(0, prog), lie = Math.min(1, Math.max(0, -prog * 2));
-    const i = Math.min(STOPS.length - 2, Math.floor(p0)), f = ease(Math.min(1, Math.max(0, p0 - i)));
-    const A = STOPS[i], B = STOPS[i + 1], ci = Math.round(p0);
-    cA.setHex(A.sky[0]); cB.setHex(B.sky[0]); skyTop.copy(cA).lerp(cB, f);
-    cA.setHex(A.sky[1]); cB.setHex(B.sky[1]); skyBot.copy(cA).lerp(cB, f);
-    const g = bgx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#' + skyTop.getHexString()); g.addColorStop(1, '#' + skyBot.getHexString());
-    bgx.fillStyle = g; bgx.fillRect(0, 0, 2, 256); bgTex.needsUpdate = true; scene.fog.color.copy(skyBot);
-    const sunI = lerp(A.sun, B.sun, f), nightI = lerp(A.night, B.night, f);
-    sun.intensity = sunI; hemi.intensity = .35 + sunI * .4; sun.color.setHSL(.1, .6, .55 + sunI * .25);
-    let fx = lerp(A.x, B.x, f), kx = lerp(A.kx, B.kx, f), kz = lerp(A.kz, B.kz, f), onBus = false, bx = 36, lt;
-    if (p0 >= 2.5 && p0 < 3.5) {lt = p0 - 2.5; bx = lerp(36, 68, ease(lt)); onBus = lt > .1 && lt < .95;}
-    else if (p0 >= 3.5 && p0 < 4.5) bx = 68;
-    else if (p0 >= 4.5 && p0 < 5.5) {lt = p0 - 4.5; bx = lerp(68, 93, ease(lt)); onBus = lt > .1 && lt < .95;}
-    else if (p0 >= 5.5) bx = 93;
-    bus.position.x = bx;
-    if (onBus) {kx = bx - .6; kz = 3.2; fx = bx;}
-    kid.position.set(kx, 0, kz); kid.visible = !onBus;
-    kid.rotation.y = Math.sin(tm * .8) * .15;
-    const moving = Math.abs(target - prog) > .02;
-    const sw = moving ? Math.sin(tm * 10) * .5 : Math.sin(tm * 2) * .05;
-    legL.rotation.x = sw; legR.rotation.x = -sw; armL.rotation.x = -sw; armR.rotation.x = sw;
-    if (ci === 4) {armR.rotation.x = -2.6; armR.position.y = 1.5;} else armR.position.y = 1.15;
-    kid.position.y += Math.abs(Math.sin(tm * (moving ? 10 : 2))) * (moving ? .08 : .02);
-    kid.rotation.z = 0;
-    if (ci === 7 && p0 > 6.8) {kid.rotation.set(0, 0, Math.PI / 2); kid.position.set(122, 1.4, -1.9);}
-    if (lie > 0) {kid.rotation.set(0, 0, Math.PI / 2 * lie); kid.position.set(lerp(1.4, 2, lie), lerp(0, 1.4, lie), lerp(.2, -1.9, lie));}
-    body.material = ci <= 1 || ci === 7 ? pj : uni; pack.visible = ci >= 2 && ci <= 5; tie.visible = ci >= 2 && ci <= 5;
-    bubbles.forEach((b, n) => {b.position.y = 1.3 + ((tm * .4 + n * .37) % 1.6); b.material.opacity = .85 * (1 - ((tm * .4 + n * .37) % 1.6) / 1.6);});
-    bag.visible = ci < 2;
-    lamp.intensity = ci === 6 ? 1.6 : 0; night.intensity = ci === 7 ? 1.2 : 0;
-    stars.material.opacity = Math.max(0, nightI - .2);
-    sunBall.position.set(fx - 10 + p0 * 2, 6 + sunI * 14, -40); sunBall.visible = sunI > .3;
-    moon.position.set(fx + 12, 20, -40); moon.visible = nightI > .3;
-    // camera
-    const close = ci === 3 ? 12 : 9;
-    cam.position.set(kx + 3.5 + mx * 1.5, 4.2 - my * 1, kz + close);
-    cam.lookAt(kx, 1.3, kz - 1.5);
-    sun.position.set(fx - 8, 16, 10); sun.target.position.set(fx, 0, 0);
-    chaps.forEach((c, n) => dots[n] && dots[n].classList.toggle('on', n === ci));
-    R.render(scene, cam);
-    } catch (e) {broken = true; console.error(e); canvas.style.background = 'linear-gradient(#f7c59f,#2b3aa0)'; return;}
+      const tm = clock.getElapsedTime();
+      prog += (target - prog) * (reduce ? 1 : .06);
+      const p0 = Math.max(0, prog), lie = clamp(-prog * 2, 0, 1);
+      const i = Math.min(STOPS.length - 2, Math.floor(p0)), f = ease(clamp(p0 - i, 0, 1)), A = STOPS[i], B = STOPS[i + 1], ci = Math.round(p0);
+      cA.setHex(A.sky[0]); cB.setHex(B.sky[0]); skyTop.copy(cA).lerp(cB, f);
+      cA.setHex(A.sky[1]); cB.setHex(B.sky[1]); skyBot.copy(cA).lerp(cB, f);
+      const g = bgx.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#' + skyTop.getHexString()); g.addColorStop(1, '#' + skyBot.getHexString());
+      bgx.fillStyle = g; bgx.fillRect(0, 0, 2, 256); bgTex.needsUpdate = true; scene.fog.color.copy(skyBot);
+      const sunI = lerp(A.sun, B.sun, f), nightI = lerp(A.night, B.night, f);
+      sun.intensity = sunI; hemi.intensity = .4 + sunI * .4; sun.color.setHSL(.1, .6, .55 + sunI * .25);
+      let fx = lerp(A.x, B.x, f), kx = lerp(A.kx, B.kx, f), kz = lerp(A.kz, B.kz, f), onBus = false, bx = 30, lt = 0;
+      if (p0 >= 1.5 && p0 < 2.5) {lt = p0 - 1.5; bx = lt < .35 ? lerp(21, 27.5, ease(lt / .35)) : lerp(27.5, 66, ease((lt - .35) / .65)); onBus = lt > .4 && lt < .95;}
+      else if (p0 >= 2.5 && p0 < 3.5) bx = 66;
+      else if (p0 >= 3.5 && p0 < 4.5) {lt = p0 - 3.5; bx = lerp(66, 89, ease(lt)); onBus = lt > .1 && lt < .9;}
+      else if (p0 >= 4.5) bx = 89; else bx = 21;
+      bus.position.set(bx, Math.abs(Math.sin(tm * 9)) * (Math.abs(bx - lastBx) > .01 ? .04 : 0), 6);
+      wheels.forEach(w => w.rotation.set(Math.PI / 2, w.rotation.y - (bx - lastBx) / .45, 0)); lastBx = bx;
+      if (onBus) {kx = bx; kz = 6; fx = bx;}
+      kid.visible = !onBus; kid.position.set(kx, 0, kz); kid.rotation.set(0, Math.sin(tm * .6) * .12, 0);
+      const moving = Math.abs(target - prog) > .02;
+      const sw = moving ? Math.sin(tm * 10) * .6 : 0;
+      K.legs[0].rotation.x = sw; K.legs[1].rotation.x = -sw;
+      K.arms[0].rotation.set(-sw * .8, 0, -.12); K.arms[1].rotation.set(sw * .8, 0, .12);
+      K.torso.scale.y = 1 + Math.sin(tm * 2.2) * .012; K.head.rotation.set(Math.sin(tm * 1.3) * .05, Math.sin(tm * .7) * .15, 0);
+      kid.position.y = moving ? Math.abs(Math.sin(tm * 10)) * .06 : 0;
+      if (tm > nextBlink) {K.eyes.forEach(e => e.scale.y = .1); if (tm > nextBlink + .12) {K.eyes.forEach(e => e.scale.y = 1); nextBlink = tm + 2 + Math.random() * 3;}}
+      // per-chapter poses
+      if (ci === 0 && !moving) {const st = Math.sin(tm * 1.5); K.arms[0].rotation.z = -2.6 - st * .1; K.arms[1].rotation.z = 2.6 + st * .1;}
+      if (ci === 2 && !onBus && !moving) {K.arms[1].rotation.set(0, 0, 2.5 + Math.sin(tm * 8) * .35); kid.rotation.y = .9;}
+      if (ci === 3) {K.arms[1].rotation.set(0, 0, 2.9); kid.rotation.y = Math.PI * .8; kid.position.z = .7; kid.position.y = -.05;}
+      if (ci === 5 && !moving) {kid.rotation.y = Math.PI; K.head.rotation.x = .25 + Math.sin(tm * 1.2) * .06; K.arms[1].rotation.set(-1.2 + Math.sin(tm * 6) * .1, 0, .1); K.arms[0].rotation.set(-1.1, 0, -.1); kid.position.z = -1.1;}
+      if (ci === 6 && p0 > 5.85) {kid.rotation.set(0, 0, Math.PI / 2); kid.position.set(122.3, 1.25, -1.9);}
+      if (lie > 0) {kid.rotation.set(0, 0, Math.PI / 2 * lie); kid.position.set(lerp(1.4, 2.1, lie), lerp(0, 1.25, lie), lerp(.4, -1.9, lie));}
+      const pj = ci === 0 || ci === 6;
+      K.shirt.color.setHex(pj ? 0x9fb4ff : uniShirt); K.bottom.color.setHex(pj ? 0x7f95f0 : uniBottom);
+      K.pack.visible = ci >= 1 && ci <= 4 && !(ci === 1 && p0 < .9); K.tie.visible = !pj; hookBag.visible = !K.pack.visible;
+      mates.forEach((m, n) => {m.userData.head.rotation.y = Math.sin(tm + n) * .2; m.userData.eyes.forEach(e => e.scale.y = K.eyes[0].scale.y);});
+      flag.rotation.y = Math.sin(tm * 3) * .25;
+      clouds.forEach((c, n) => {c.position.x += .004 * (1 + n % 3); if (c.position.x > fx + 70) c.position.x = fx - 70;});
+      birds.forEach(b => {const u = b.userData, t2 = tm * .4 + u.o; b.visible = sunI > .6; b.position.set(fx - 30 + ((t2 * 12) % 60), 8 + Math.sin(t2) * 1.5 + u.o * .4, -12); const fl = Math.sin(tm * 12 + u.o) * .5; u.w1.rotation.z = fl; u.w2.rotation.z = -fl;});
+      lamp.intensity = ci === 5 ? 1.6 : 0; night.intensity = ci === 6 ? 1.2 : 0;
+      stars.material.opacity = Math.max(0, nightI - .2);
+      flies.material.opacity = nightI > .3 ? .5 + Math.sin(tm * 4) * .4 : 0;
+      sunBall.position.set(fx - 12 + p0 * 3, 4 + sunI * 14, -40); sunBall.visible = sunI > .3;
+      moon.position.set(fx + 12, 20, -40); moon.visible = nightI > .3;
+      const far = ci === 2 ? 12 : 8.5, sideX = ci === 3 || ci === 5 ? -3 : 3.5;
+      cam.position.set(kx + sideX + mx * 1.5 + Math.sin(tm * .3) * .3, 3.6 - my, kz + far);
+      cam.lookAt(kx, 1.4, kz - 1.2);
+      sun.position.set(fx - 8, 16, 10); sun.target.position.set(fx, 0, 0);
+      dots.forEach((d, n) => d.classList.toggle('on', n === ci));
+      R.render(scene, cam);
+    } catch (e) {broken = true; console.error(e); fallback(); return;}
     if (!reduce) requestAnimationFrame(frame);
   };
   if (reduce) {addEventListener('scroll', () => requestAnimationFrame(frame), {passive: true}); frame();}
   else requestAnimationFrame(frame);
-} catch (e) {console.error(e); canvas.style.background = 'linear-gradient(#f7c59f,#2b3aa0)';}
+} catch (e) {console.error(e); fallback();}
 }
 </script>
 </body>

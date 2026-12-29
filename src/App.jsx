@@ -1,4 +1,6 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import * as THREE from 'three';
+import {mountGlossy} from './glossy.js';
 import QRCode from 'qrcode';
 import {
   AppShell, SideNav, SideNavItem, SideNavSection, Heading, Text, Button, TextInput, Selector, Table, Badge, Banner,
@@ -53,27 +55,10 @@ export default function App() {
 }
 
 
-function Hero() {
-  return (
-    <svg className="hero-art" viewBox="0 0 520 360" role="img" aria-label="A school, a signed transfer certificate and a school bus, drawn in thin lines">
-      <g className="draw">
-        <path d="M40 300h440" />
-        <path d="M70 300V170l90-60 90 60v130" /><path d="M60 176l100-68 100 68" /><path d="M140 300v-56h40v56" />
-        {[0, 1, 2].map(i => <rect key={'w' + i} x={88 + i * 52} y="190" width="24" height="26" rx="2" />)}
-        <circle cx="160" cy="146" r="12" /><path d="M160 98V74l22 6-22 6" />
-        <g transform="translate(300 96) rotate(4)">
-          <rect width="150" height="190" rx="6" /><path d="M24 34h102M24 54h70M24 84h102M24 102h102M24 120h60" />
-          <rect x="24" y="140" width="34" height="34" /><path d="M30 146h8v8h-8zM44 146h8M30 160h22M44 152v14" />
-          <circle cx="112" cy="157" r="17" /><path d="m104 157 6 6 11-12" />
-        </g>
-        <g transform="translate(250 252)">
-          <rect width="150" height="42" rx="8" /><path d="M12 12h26v14H12zM48 12h26v14H48zM84 12h26v14H84zM120 12h18v22" />
-          <circle cx="32" cy="46" r="9" /><circle cx="118" cy="46" r="9" />
-        </g>
-        <path className="route" d="M402 272c30 0 44-20 70-20" /><circle cx="476" cy="252" r="5" />
-      </g>
-    </svg>
-  );
+function Glossy() {
+  const ref = useRef(null);
+  useEffect(() => mountGlossy(ref.current, THREE), []);
+  return <canvas ref={ref} className="glossy" aria-hidden="true" />;
 }
 
 function Login({S, onIn, onVerify}) {
@@ -89,22 +74,20 @@ function Login({S, onIn, onVerify}) {
   const go = () => {
     if (!pending || Date.now() > pending.until) {setErr('The code has expired. Send a new one.'); return;}
     if (code.trim() !== pending.code) {setErr('That code is not right.'); return;}
+    if (pending.u.role === 'parent' || pending.u.role === 'student') {setErr('The web app is for schools and colleges. Parents and students sign in on the mobile app, which is coming to Google Play.'); setPending(null); return;}
     onIn(pending.u);
   };
   return (
     <div className="login">
-      <section className="intro">
-        <div className="intro-top"><span className="mark big" aria-hidden="true">S</span><Text type="label">School ERP</Text></div>
-        <Hero />
-        <div className="intro-copy">
-          <h1>Every school record, digital and verified.</h1>
-          <p>Admissions to passing out, fees, attendance, and transfer certificates any school can check by QR.</p>
-        </div>
-      </section>
-      <section className="form">
-        <div className="form-card">
+      <div className="panel">
+        <section className="intro">
+          <div className="intro-top"><span className="mark" aria-hidden="true">S</span><Text type="label">School ERP</Text></div>
+          <h1>Run your school,<br /><span>all in one place.</span></h1>
+          <p>Admissions, fees, attendance, classes and verified certificates for every campus. This web app is for admins, principals, office staff and teachers.</p>
+        </section>
+        <section className="form-card">
           <VStack gap={5}>
-            <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Enter your email and we’ll send you a one-time code.</Text></VStack>
+            <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Enter your work email and we’ll send you a one-time code.</Text></VStack>
             <TextInput label="Email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@school.in" />
             {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" onClick={() => send()} />}
             {pending && <>
@@ -115,12 +98,13 @@ function Login({S, onIn, onVerify}) {
             </>}
             {err && <Text color="secondary" display="block">{err}</Text>}
             <div className="samples"><Text type="supporting" display="block">Sample accounts</Text>
-              <div className="chips">{S.users.map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}>{u.email}</button>)}</div></div>
+              <div className="chips">{S.users.filter(u => !['parent', 'student'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}>{u.email}</button>)}</div></div>
             <div className="rule" />
             <Button label="Verify a certificate" variant="secondary" icon={<IShield />} onClick={onVerify} />
           </VStack>
-        </div>
-      </section>
+        </section>
+        <Glossy />
+      </div>
     </div>
   );
 }

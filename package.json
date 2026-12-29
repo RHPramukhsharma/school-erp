@@ -15,7 +15,8 @@
     "@stylexjs/stylex": "^0.19.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.160.0"
   },
   "devDependencies": {
     "@astryxdesign/cli": "^0.7.36",

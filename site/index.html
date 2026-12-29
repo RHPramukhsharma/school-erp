@@ -200,6 +200,41 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
 .fnav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}.fnav .btn:last-child{margin-inline-start:auto}
 @media(max-width:860px){.hero2 .panel{grid-template-columns:minmax(0,1fr)}.stack{min-height:330px}}
 @media(prefers-reduced-motion:reduce){.blob{animation:none}.wl{transition:none}}
+
+/* Polish pass */
+body{background:linear-gradient(180deg,#dff1ff,#fff6df)}
+#scene{background:linear-gradient(180deg,#cfe9ff,#fff4d6)}
+.hero2 .panel{min-height:min(660px,88vh);align-items:center}
+.hero2 h1 span{background:linear-gradient(90deg,#2337e0,#7c3aed,#0f766e,#2337e0);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hue 8s linear infinite}
+@keyframes hue{to{background-position:300% 0}}
+.hero2 .copy>*{animation:up .7s cubic-bezier(.2,.7,.2,1) both}
+.hero2 .copy>*:nth-child(2){animation-delay:.08s}.hero2 .copy>*:nth-child(3){animation-delay:.16s}.hero2 .copy>*:nth-child(4){animation-delay:.24s}.hero2 .copy>*:nth-child(5){animation-delay:.32s}
+.stack{animation:up .9s .2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.btn.blue:hover{box-shadow:0 18px 40px #2337e077}
+.marquee{overflow:hidden;background:#fff;border-block:1px solid var(--line);position:relative;z-index:3}
+.marquee div{display:flex;gap:48px;width:max-content;padding:16px 0;animation:mq 30s linear infinite;font:700 15px "Plus Jakarta Sans";color:#6b7396}
+.marquee span::before{content:"✦";color:#2337e0;margin-inline-end:12px}
+@keyframes mq{to{transform:translateX(-50%)}}
+.feat .ic{background:linear-gradient(145deg,#2337e0,#7c3aed);box-shadow:0 10px 22px #2337e033}
+.feat{background:linear-gradient(170deg,#f3f5ff,#fff);border:1px solid #e6e9f8}
+.who>div{background:linear-gradient(170deg,#fff,#f7f8ff);transition:transform .25s,box-shadow .25s}
+.who>div:hover{transform:translateY(-4px);box-shadow:0 20px 40px #2337e01f}
+.wlsteps>div{transition:transform .25s,box-shadow .25s}.wlsteps>div:hover{transform:translateY(-4px);box-shadow:0 20px 40px #2337e01f}
+.stat{transition:transform .25s}.stat:hover{transform:translateY(-4px)}
+.band{background:radial-gradient(60% 80% at 100% 0%,#3b4fe8 0,transparent 60%),linear-gradient(160deg,#2337e0,#141b6e)}
+.cta{background:radial-gradient(50% 80% at 0% 100%,#7c3aed66 0,transparent 60%),linear-gradient(135deg,#2337e0,#141b6e);background-size:160% 160%;animation:drift2 14s ease-in-out infinite}
+@keyframes drift2{50%{background-position:100% 50%}}
+.foot{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px;padding:48px clamp(16px,5vw,64px) 28px;background:#0d1130;color:#c9cee8;border:0}
+.foot b{display:flex;gap:10px;align-items:center;color:#fff;font:800 20px "Plus Jakarta Sans"}
+.foot .mark{background:#fff;color:#2337e0}
+.foot p{margin:12px 0 0;max-width:40ch;font-size:15px}
+.foot h4{margin:0 0 10px;color:#fff;font:700 15px "Plus Jakarta Sans"}
+.foot a,.foot .flink{display:block;color:#c9cee8;text-decoration:none;font:15px Inter,sans-serif;padding:6px 0;background:none;border:0;cursor:pointer;text-align:start}
+.foot a:hover,.foot .flink:hover{color:#fff}
+.foot small{grid-column:1/-1;border-top:1px solid #ffffff1f;padding-top:18px;color:#8b92b8}
+@media(max-width:700px){.foot{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.hero2 h1 span,.marquee div,.cta,.hero2 .copy>*,.stack{animation:none}}
 </style>
 </head>
 <body>
@@ -224,9 +259,9 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
       <div class="wl" style="--c:#b91c1c"><div class="wl-top"><i>STU</i><div><b>Sample Tech University</b><span>Staff portal</span></div></div><div class="wl-body"><div class="wl-tile"><span>Present today</span><b>1,284</b></div><div class="wl-tile"><span>TCs to sign</span><b>3</b></div><div class="wl-bar"><i style="width:88%"></i></div><div class="wl-btn">Open requests</div></div></div>
       <div class="wl" style="--c:#0f766e"><div class="wl-top"><i>SVS</i><div><b>Sample Vidya School</b><span>Parent app</span></div></div><div class="wl-body"><div class="wl-tile"><span>Bus</span><b>2 stops away</b></div><div class="wl-tile"><span>Homework due</span><b>1</b></div><div class="wl-bar"><i style="width:45%"></i></div><div class="wl-btn">See homework</div></div></div>
     </div>
-    <canvas id="glossy" aria-hidden="true"></canvas>
   </div>
 </section>
+<div class="marquee" aria-hidden="true"><div><span>Schools</span><span>Colleges</span><span>Universities</span><span>Coaching institutes</span><span>Groups of campuses</span><span>Pre-schools</span><span>Junior colleges</span><span>Engineering colleges</span><span>Schools</span><span>Colleges</span><span>Universities</span><span>Coaching institutes</span><span>Groups of campuses</span><span>Pre-schools</span><span>Junior colleges</span><span>Engineering colleges</span></div></div>
 <div class="storyhead"><span>Scroll to follow Ananya’s day</span></div>
 
 <main class="story" id="story"></main>
@@ -312,7 +347,12 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
     <p class="lead">See the web app with sample accounts, or tell us about your institution and we’ll set up a pilot.</p>
     <div class="row"><button class="btn primary" type="button" data-open="apps">Get the app</button><button class="btn glass" type="button" data-open="contact">Contact us</button></div>
   </section></div>
-  <footer><span>Campora</span><span>Sample story and characters. Prices are introductory and may change.</span></footer>
+  <footer class="foot">
+    <div class="foot-brand"><b><span class="mark">C</span>Campora</b><p>One app for schools, colleges and universities: admissions, fees, attendance, homework and verified certificates.</p></div>
+    <div><h4>Product</h4><a href="#features">Features</a><a href="#brand">White label</a><a href="#pricing">Pricing</a><a data-web href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Web app</a></div>
+    <div><h4>Talk to us</h4><button class="flink" type="button" data-open="contact">Talk to sales</button><a href="mailto:demoerp@zohomail.in">demoerp@zohomail.in</a></div>
+    <small>Sample story and characters. Prices are introductory and may change.</small>
+  </footer>
 </div>
 <button class="sales" type="button" data-open="contact">Contact sales</button>
 
@@ -478,8 +518,11 @@ document.getElementById('playBtn').addEventListener('click', () => {document.get
   if (!still && 'IntersectionObserver' in window) {
     const els = document.querySelectorAll('.solid .block > *, .who > div, .feat, .wlsteps > div, .stat');
     els.forEach(el => el.classList.add('rv'));
-    const ob = new IntersectionObserver(es => es.forEach(e => {if (e.isIntersecting) {e.target.classList.add('in'); ob.unobserve(e.target);}}), {threshold: .12});
+    const ob = new IntersectionObserver(es => es.forEach(e => {if (e.isIntersecting) {e.target.classList.add('in'); ob.unobserve(e.target);}}), {threshold: 0, rootMargin: '0px 0px -8% 0px'});
     els.forEach(el => ob.observe(el));
+    // Safety net: never leave a section hidden if the observer misses it.
+    addEventListener('scroll', () => els.forEach(el => {if (!el.classList.contains('in') && el.getBoundingClientRect().top < innerHeight) el.classList.add('in');}), {passive: true});
+    setTimeout(() => els.forEach(el => {if (el.getBoundingClientRect().top < innerHeight * 1.5) el.classList.add('in');}), 1200);
     document.querySelectorAll('.feat').forEach(f => {
       f.addEventListener('pointermove', e => {const r = f.getBoundingClientRect(); f.style.transform = `perspective(800px) rotateX(${((e.clientY - r.top) / r.height - .5) * -10}deg) rotateY(${((e.clientX - r.left) / r.width - .5) * 12}deg) translateY(-4px)`;});
       f.addEventListener('pointerleave', () => {f.style.transform = '';});
@@ -556,7 +599,7 @@ function mountGlossy(canvas, T) {
   return () => {run = false; window.removeEventListener('pointermove', onMove); ro && ro.disconnect(); R.dispose();};
 }
 
-if (window.THREE) {try {mountGlossy(document.getElementById('glossy'), THREE);} catch (e) {console.error(e);}}
+// The glossy stands were removed from the hero; mountGlossy stays for later use.
 // On our own domain the web app lives at /app/
 fetch('app/config.json', {cache: 'no-store'}).then(r => {if (r.ok) {document.querySelectorAll('[data-web]').forEach(a => a.setAttribute('href', 'app/')); document.querySelectorAll('[data-mobile]').forEach(a => a.setAttribute('href', 'm/'));}}).catch(() => {});
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

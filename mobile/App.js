@@ -86,29 +86,44 @@ function SignIn({be, onIn}) {
     try {const u = await be.finishSignIn(email, code); if (!FAMILY.includes(u.role)) {be.signOut(); setPending(null); setErr('This app is for parents and students. School staff sign in on the web app.'); return;} await onIn(u);}
     catch (x) {setErr(x.message);} finally {setBusy(false);}
   };
+  const roleName = {parent: 'Parent', student: 'Student'};
   return (
-    <SafeAreaView style={[s.app, {backgroundColor: C.deep}]}>
+    <SafeAreaView style={[s.app, {backgroundColor: '#f4f6fb'}]}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{flexGrow: 1, justifyContent: 'flex-end'}}>
-        <View style={s.hero}>
-          <View style={s.row}><View style={[s.row, {gap: 10, justifyContent: 'flex-start'}]}><View style={s.mark}><Text style={s.markT}>C</Text></View><Text style={s.brandT}>Campora</Text></View></View>
-          <Text style={s.heroT}>Your child’s school day,{'\n'}<Text style={{color: C.sun}}>in your pocket.</Text></Text>
-          <Text style={s.heroP}>Homework, fees, attendance, the school bus and certificates. Use the email your school or college gave access to.</Text>
+      <ScrollView contentContainerStyle={{flexGrow: 1}}>
+        <View style={s.authHero}>
+          <View style={[s.blob, {width: 260, height: 260, top: -90, right: -70, backgroundColor: 'rgba(255,255,255,.12)'}]} />
+          <View style={[s.blob, {width: 180, height: 180, bottom: -60, left: -50, backgroundColor: 'rgba(255,200,61,.18)'}]} />
+          <View style={s.wrap}>
+            <View style={[s.row, {gap: 10, justifyContent: 'flex-start'}]}><View style={s.mark}><Text style={s.markT}>C</Text></View><Text style={s.brandT}>Campora</Text></View>
+            <Text style={[s.heroT, {marginTop: 22}]}>Your child’s school day,{'\n'}<Text style={{color: C.sun}}>in your pocket.</Text></Text>
+            <Text style={[s.heroP, {marginTop: 10}]}>Homework, fees, attendance, the bus and certificates, from the school or college your child goes to.</Text>
+            <View style={s.peek}>
+              <View style={s.peekCard}><Text style={s.peekS}>Homework due</Text><Text style={s.peekB}>2 today</Text></View>
+              <View style={s.peekCard}><Text style={s.peekS}>Bus</Text><Text style={s.peekB}>2 stops away</Text></View>
+              <View style={s.peekCard}><Text style={s.peekS}>Fees</Text><Text style={[s.peekB, {color: C.ok}]}>Paid</Text></View>
+            </View>
+          </View>
         </View>
-        <View style={s.sheet}>
-          <Text style={s.h2}>Sign in</Text>
-          <Text style={s.label} nativeID="em">Email</Text>
-          <TextInput accessibilityLabelledBy="em" style={s.input} value={email} onChangeText={v => {setEmail(v); setPending(null);}} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@example.com" placeholderTextColor="#9aa1c0" onSubmitEditing={() => send()} />
-          {!pending && <Btn label="Send code" onPress={() => send()} busy={busy} />}
-          {pending && <>
-            <Text style={s.mute}>{pending.demoCode ? `Sample code: ${pending.demoCode}. The live app emails it.` : 'We emailed you a 6-digit code.'}</Text>
-            <Text style={s.label} nativeID="cd">Code</Text>
-            <TextInput accessibilityLabelledBy="cd" style={s.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="6 digits" placeholderTextColor="#9aa1c0" onSubmitEditing={go} autoFocus />
-            <Btn label="Sign in" onPress={go} busy={busy} />
-            <Btn label="Send a new code" kind="ghost" onPress={() => send()} />
-          </>}
-          {err ? <Text style={{color: C.warn, marginTop: 8}}>{err}</Text> : null}
-          {be.mode === 'demo' && <View style={{marginTop: 18}}><Text style={s.mute}>Sample accounts</Text><View style={s.chips}>{be.sampleUsers().filter(u => FAMILY.includes(u.role)).map(u => <Pressable key={u.email} onPress={() => {setEmail(u.email); send(u.email);}} style={s.chip}><Text style={{color: C.brand}}>{u.email}</Text></Pressable>)}</View></View>}
+        <View style={[s.wrap, {marginTop: -28, paddingHorizontal: 16, paddingBottom: 32}]}>
+          <View style={s.authCard}>
+            <Text style={s.h2}>Sign in</Text>
+            <Text style={[s.mute, {marginBottom: 14}]}>Use the email your school gave access to. We’ll send a one-time code.</Text>
+            <Text style={s.label} nativeID="em">Email</Text>
+            <TextInput accessibilityLabelledBy="em" style={s.input} value={email} onChangeText={v => {setEmail(v); setPending(null);}} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@example.com" placeholderTextColor="#9aa1c0" onSubmitEditing={() => send()} />
+            {!pending && <Btn label="Send code" onPress={() => send()} busy={busy} />}
+            {pending && <>
+              <View style={s.codeBox}><Text style={{color: C.ink}}>{pending.demoCode ? <>Your sample code is <Text style={{fontWeight: '800', letterSpacing: 3, color: C.brand}}>{pending.demoCode}</Text></> : 'We emailed you a 6-digit code.'}</Text></View>
+              <Text style={s.label} nativeID="cd">6-digit code</Text>
+              <TextInput accessibilityLabelledBy="cd" style={s.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="123456" placeholderTextColor="#9aa1c0" onSubmitEditing={go} autoFocus />
+              <Btn label="Sign in" onPress={go} busy={busy} />
+              <Btn label="Send a new code" kind="ghost" onPress={() => send()} />
+            </>}
+            {err ? <View style={s.errBox}><Text style={{color: '#9f1d14'}}>{err}</Text></View> : null}
+            {be.mode === 'demo' && !pending && <View style={{marginTop: 18, gap: 8}}><Text style={s.mute}>Try a sample account</Text>
+              {be.sampleUsers().filter(u => FAMILY.includes(u.role)).map(u => <Pressable key={u.email} accessibilityRole="button" onPress={() => {setEmail(u.email); send(u.email);}} style={({pressed}) => [s.sample, pressed && {opacity: .7}]}><Text style={{fontWeight: '700', color: C.ink}}>{roleName[u.role]}</Text><Text style={{color: C.mute}}>{u.email}</Text></Pressable>)}</View>}
+          </View>
+          <Text style={[s.mute, {textAlign: 'center', marginTop: 16}]}>School staff sign in on the Campora web app.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -268,6 +283,16 @@ const s = StyleSheet.create({
   markT: {color: C.brand, fontWeight: '800', fontSize: 20},
   heroT: {color: C.white, fontSize: 34, lineHeight: 40, fontWeight: '800'},
   heroP: {color: '#cdd3ff', fontSize: 16, lineHeight: 23},
+  authHero: {backgroundColor: C.brand, overflow: 'hidden', paddingTop: Platform.OS === 'android' ? 44 : 28, paddingBottom: 56, paddingHorizontal: 22, borderBottomLeftRadius: 32, borderBottomRightRadius: 32},
+  blob: {position: 'absolute', borderRadius: 999},
+  wrap: {width: '100%', maxWidth: 480, alignSelf: 'center'},
+  peek: {flexDirection: 'row', gap: 8, marginTop: 22},
+  peekCard: {flex: 1, backgroundColor: 'rgba(255,255,255,.95)', borderRadius: 14, padding: 10},
+  peekS: {fontSize: 11, color: C.mute}, peekB: {fontSize: 14, fontWeight: '800', color: C.ink, marginTop: 2},
+  authCard: {backgroundColor: C.white, borderRadius: 24, padding: 22, shadowColor: '#0f1430', shadowOpacity: .12, shadowRadius: 24, shadowOffset: {width: 0, height: 12}, elevation: 6, borderWidth: 1, borderColor: '#e6e9f3'},
+  codeBox: {backgroundColor: '#eef1ff', borderRadius: 12, padding: 12, marginTop: 12},
+  errBox: {backgroundColor: '#fff1f0', borderColor: '#f5c2bd', borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 12},
+  sample: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: '#e1e5f0', backgroundColor: '#fafbfe'},
   sheet: {backgroundColor: C.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40},
   chips: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, marginBottom: 6},
   chip: {borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center'},

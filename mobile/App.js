@@ -2,7 +2,7 @@
 // White label: a campus on the Campus Plus plan shows its own name, logo and colour after sign-in.
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {StatusBar} from 'expo-status-bar';
-import {ActivityIndicator, Animated, Easing, Image, Platform, useWindowDimensions, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {ActivityIndicator, Animated, Easing, Image, Linking, Platform, useWindowDimensions, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import Svg, {Path, Rect, Circle, SvgXml} from 'react-native-svg';
 import QRCode from 'qrcode';
 import {pickBackend} from './src/backend.js';
@@ -105,9 +105,9 @@ function SignIn({be, onIn}) {
     catch (x) {setErr(x.message);} finally {setBusy(false);}
   };
   const roleName = {parent: 'Parent', student: 'Student'};
-  const {width} = useWindowDimensions(), wide = width >= 760;
+  const {width, height} = useWindowDimensions(), wide = width >= 760;
   const hero = (
-    <View style={[s.authHero, wide && s.authHeroWide]}>
+    <View style={[s.authHero, wide ? s.authHeroWide : {minHeight: Math.max(420, height * .46), justifyContent: 'center'}]}>
       <Spin style={[s.blob, {width: 280, height: 280, top: -100, right: -80, backgroundColor: 'rgba(255,255,255,.12)', borderRadius: 90}]} />
       <Spin style={[s.blob, {width: 200, height: 200, bottom: -70, left: -60, backgroundColor: 'rgba(255,200,61,.2)', borderRadius: 70}]} />
       <View style={[s.wrap, wide && {maxWidth: 520}]}>
@@ -140,7 +140,13 @@ function SignIn({be, onIn}) {
         {be.mode === 'demo' && !pending && <View style={{marginTop: 18, gap: 8}}><Text style={s.mute}>Try a sample account</Text>
           {be.sampleUsers().filter(u => FAMILY.includes(u.role)).map(u => <Pressable key={u.email} accessibilityRole="button" onPress={() => {setEmail(u.email); send(u.email);}} style={({pressed}) => [s.sample, pressed && {transform: [{scale: .98}], borderColor: C.brand}]}><Text style={{fontWeight: '700', color: C.ink}}>{roleName[u.role]}</Text><Text style={{color: C.mute}}>{u.email}</Text></Pressable>)}</View>}
       </View>
-      <Text style={[s.mute, {textAlign: 'center', marginTop: 16}]}>School staff sign in on the Campora web app.</Text>
+      {!wide && <View style={{marginTop: 22, gap: 10}}>
+        <Text style={[s.h3, {marginBottom: 2}]}>What you can do</Text>
+        {[[P.book, 'Homework', 'See today’s work and mark it done', '#e7f6fb', '#0e7490'], [P.wallet, 'Fees', 'Check what’s due and pay online', '#fff1e6', '#c2410c'], [P.check, 'Attendance', 'Know the moment your child is marked', '#e8f7ee', C.ok], [P.bus, 'School bus', 'An alert when it’s one stop away', '#fff8e1', '#a16207'], [P.cert, 'Certificates', 'Request a TC and download it signed', '#eef1ff', BASE]].map(([d, t, sub, bg, fg], i) =>
+          <Rise key={t} delay={350 + i * 70}><View style={s.featRow}><View style={[s.featIc, {backgroundColor: bg}]}><Icon d={d} color={fg} /></View><View style={{flex: 1}}><Text style={s.strong}>{t}</Text><Text style={s.mute}>{sub}</Text></View></View></Rise>)}
+      </View>}
+      <Text style={[s.mute, {textAlign: 'center', marginTop: 18}]}>School staff sign in on the Campora web app.</Text>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL('mailto:demoerp@zohomail.in?subject=' + encodeURIComponent('Help with the Campora app'))}><Text style={{textAlign: 'center', marginTop: 8, color: BASE, fontWeight: '700'}}>Need help? demoerp@zohomail.in</Text></Pressable>
     </Rise>
   );
   return (
@@ -312,6 +318,8 @@ const s = StyleSheet.create({
   peek: {flexDirection: 'row', gap: 8, marginTop: 22},
   peekCard: {flex: 1, backgroundColor: 'rgba(255,255,255,.95)', borderRadius: 14, padding: 10},
   peekS: {fontSize: 11, color: C.mute}, peekB: {fontSize: 14, fontWeight: '800', color: C.ink, marginTop: 2},
+  featRow: {flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.white, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#e6e9f3'},
+  featIc: {width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center'},
   authCard: {backgroundColor: C.white, borderRadius: 24, padding: 22, shadowColor: '#0f1430', shadowOpacity: .12, shadowRadius: 24, shadowOffset: {width: 0, height: 12}, elevation: 6, borderWidth: 1, borderColor: '#e6e9f3'},
   codeBox: {backgroundColor: '#eef1ff', borderRadius: 12, padding: 12, marginTop: 12},
   errBox: {backgroundColor: '#fff1f0', borderColor: '#f5c2bd', borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 12},

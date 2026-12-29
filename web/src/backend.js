@@ -53,6 +53,7 @@ function demoBackend() {
     async signDoc(id) {const d = S.docs.find(x => x.id === id); d.issued = today(); d.sig = await sign(S, d); d.status = 'Issued'; save();},
     async declineDoc(id) {S.docs.find(x => x.id === id).status = 'Declined'; save();},
     async saveSchool(sc) {S.school = sc; save();},
+    async brand() {const sc = S.school; return sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null;},
     async verify(id) {const d = S.docs.find(x => x.id === id && x.status === 'Issued'); if (!d) return null; return {valid: await check(S, d), type: d.type, student: d.sname, issued: d.issued, school: S.school.name};},
     async reset() {S = seed(); save();},
   };
@@ -122,6 +123,12 @@ function liveBackend({apiUrl, clientId, region = 'ap-south-1'}) {
     signDoc: (id, feesDueOk) => api('POST', `/docs/${id}/sign`, {feesDueOk: !!feesDueOk}),
     declineDoc: id => api('POST', `/docs/${id}/decline`, {}),
     saveSchool: sc => api('PUT', '/school', sc),
+    async brand() {
+      const q = new URLSearchParams(location.search).get('campus'), sub = location.hostname.split('.')[0];
+      const slug = q || (location.hostname.split('.').length > 2 && !['www', 'app'].includes(sub) ? sub : '');
+      if (!slug) return null;
+      try {const r = await fetch(apiUrl.replace(/\/$/, '') + '/brand/' + encodeURIComponent(slug)); return r.ok ? await r.json() : null;} catch {return null;}
+    },
     async verify(id) {
       const r = await fetch(apiUrl.replace(/\/$/, '') + '/verify/' + encodeURIComponent(id));
       if (r.status === 404) return null;

@@ -1,11 +1,11 @@
 // Sample data, saved in this browser only. The live version keeps it on the school's server.
-const KEY = 'serp-m1';
+const KEY = 'serp-m2';
 export const today = () => {const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');};
 export const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 export const uid = p => p + Math.random().toString(36).slice(2, 8).toUpperCase();
 export const ROLES = {group: 'Group admin', principal: 'Principal', teacher: 'Teacher', parent: 'Parent', student: 'Student'};
 export const seed = () => ({
-  school: {name: 'Sample Vidya School, Mysuru', levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
+  school: {name: 'Sample Vidya School', slug: 'sample-vidya', plan: 'campus-plus', brand: {on: true, short: 'SVS', color: '#0f766e', logo: ''}, levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
   users: [
     {email: 'admin@gmail.com', role: 'group'}, {email: 'principal@gmail.com', role: 'principal'},
     {email: 'teacher@gmail.com', role: 'teacher', level: '5', section: 'A'},

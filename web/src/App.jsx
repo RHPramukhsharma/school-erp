@@ -4,8 +4,9 @@ import {mountGlossy} from './glossy.js';
 import QRCode from 'qrcode';
 import {
   AppShell, SideNav, SideNavItem, SideNavSection, Heading, Text, Button, TextInput, Selector, Table, Badge, Banner,
-  VStack, HStack, Grid, NumberInput, MetadataList, MetadataListItem, EmptyState, SegmentedControl, SegmentedControlItem, ProgressBar,
+  VStack, HStack, Grid, NumberInput, MetadataList, MetadataListItem, EmptyState, SegmentedControl, SegmentedControlItem, ProgressBar, Switch,
 } from '@astryxdesign/core';
+import {PRODUCT, applyBrand, Mark, readLogo} from './brand.jsx';
 import {IGrid, IInbox, IUserPlus, IUsers, IWallet, ICheck, ICert, IGear, IShield, IHome, IBook} from './icons.jsx';
 import {today, rs, ROLES} from './store.js';
 import {pickBackend} from './backend.js';
@@ -37,22 +38,25 @@ export default function App() {
   const t = k => T[k] || k;
   useEffect(() => {pickBackend().then(async b => {setBe(b); if (b.mode === 'demo') setS(await b.load()); else {const u = await b.resume(); if (u && ['group', 'principal', 'teacher'].includes(u.role)) {setS(await b.load()); setUser(u); setView(MENU[u.role][0]);}}});}, []);
   // Run a change, then reload what the screen shows. Errors appear in a banner.
+  useEffect(() => {if (S) {const sc = S.school; applyBrand(sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null);}}, [S]);
   const act = async fn => {setErr(''); try {await fn(be); setS(await be.load());} catch (e) {setErr(e.message || 'Something went wrong');}};
   if (!be || (be.mode === 'demo' && !S)) return <div className="page" style={{padding: 32}}><Text>Loading…</Text></div>;
   const signIn = async u => {setS(await be.load()); setUser(u); setView(MENU[u.role][0]);};
   if (!user && view !== 'ver') return <Login be={be} onIn={signIn} onVerify={() => setView('ver')} />;
   const items = user ? MENU[user.role] : ['ver'];
-  const props = {S: S || {school: {name: 'School ERP', levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}, homework: []}, act, be, user, t};
+  const props = {S: S || {school: {name: PRODUCT, levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}, homework: []}, act, be, user, t};
   const Page = {dash: Dash, enq: Enq, adm: Adm, stu: Stu, fee: Fee, att: Att, hw: Homework, docs: Docs, set: Settings, ver: Verify, child: Child}[view] || Dash;
   const sc = props.S.school;
+  const wl = sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null;
   const side = (
-    <SideNav header={<div className="brand"><span className="mark" aria-hidden="true">{sc.name.slice(0, 1)}</span><div><Text type="label" display="block">{sc.name}</Text><Text type="supporting" display="block">{user ? ROLES[user.role] : 'Certificate check'}</Text></div></div>}>
+    <SideNav header={<div className="brand"><Mark b={wl || {short: sc.name.slice(0, 1)}} /><div><Text type="label" display="block">{sc.name}</Text><Text type="supporting" display="block">{user ? ROLES[user.role] : 'Certificate check'}</Text></div></div>}>
       <SideNavSection title="Menu">
         {items.map(k => <SideNavItem key={k} label={t(k)} icon={ICONS[k]} isSelected={k === view} onClick={() => {setErr(''); setView(k);}} />)}
       </SideNavSection>
       <div className="navfoot">
         {user && <Text type="supporting" display="block">{user.email}</Text>}
         {be.mode === 'demo' && <Text type="supporting" display="block">Sample data in this browser</Text>}
+        {!wl && <Text type="supporting" display="block">{PRODUCT}</Text>}
         <Button label={user ? 'Sign out' : 'Back to sign in'} variant="secondary" size="sm" onClick={() => {be.signOut(); setUser(null); setView('');}} />
       </div>
     </SideNav>
@@ -69,6 +73,8 @@ function Glossy() {
 }
 
 function Login({be, onIn, onVerify}) {
+  const [b, setB] = useState(null);
+  useEffect(() => {be.brand().then(x => {setB(x); applyBrand(x);});}, [be]);
   const [email, setEmail] = useState('');
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
@@ -90,14 +96,14 @@ function Login({be, onIn, onVerify}) {
     <div className="login">
       <div className="panel">
         <section className="intro">
-          <div className="intro-top"><span className="mark" aria-hidden="true">S</span><Text type="label">School ERP</Text></div>
-          <h1>Run your school,<br /><span>all in one place.</span></h1>
-          <p>Admissions, fees, attendance, classes and verified certificates for every campus. This web app is for admins, principals, office staff and teachers.</p>
+          <div className="intro-top"><Mark b={b} /><Text type="label">{b ? b.name : PRODUCT}</Text></div>
+          {b ? <h1>Welcome to<br /><span>{b.name}</span></h1> : <h1>Run your campus,<br /><span>all in one place.</span></h1>}
+          <p>{b ? `The office and staff portal for ${b.name}: admissions, fees, attendance, homework and verified certificates.` : 'Admissions, fees, attendance, homework and verified certificates for schools, colleges and universities. This web app is for admins, principals, office staff and teachers.'}</p>
         </section>
         <section className="form-card">
           <VStack gap={5}>
             <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Enter your work email and we’ll send you a one-time code.</Text></VStack>
-            <TextInput label="Email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@school.in" />
+            <TextInput label="Email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@campus.in" />
             {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" isLoading={busy} onClick={() => send()} />}
             {pending && <>
               <Text type="supporting">{pending.demoCode ? <>Signing in as {ROLES[pending.role]}. Sample code: <b>{pending.demoCode}</b> (the live app emails it).</> : 'We emailed you a 6-digit code. It lasts a few minutes.'}</Text>
@@ -437,7 +443,7 @@ function Settings({S, act, be, t}) {
     <VStack gap={6}>
       <Heading level={1}>{t('set')}</Heading>
       <div className="band">
-        <TextInput label="School name" value={f.name} onChange={v => setF({...f, name: v})} />
+        <TextInput label="Institution name" value={f.name} onChange={v => setF({...f, name: v})} />
         <Selector label="What this school calls a level" value={f.word} onChange={v => setF({...f, word: v})} options={[...words, {type: 'divider'}, {value: 'other', label: 'Something else'}]} />
         {f.word === 'other' && <TextInput label="Your own word" value={f.other} onChange={v => setF({...f, other: v})} />}
         <TextInput label="Level names" description="Separate with commas" value={f.levels} onChange={v => setF({...f, levels: v})} />
@@ -445,11 +451,43 @@ function Settings({S, act, be, t}) {
         <Text type="supporting">Preview: {word || 'Level'} {split(f.levels)[0] || ''}, section {split(f.sections)[0] || ''}</Text>
         <HStack gap={3} vAlign="center" wrap="wrap"><Button label="Save settings" variant="primary" onClick={saveIt} />{msg && <Text color="secondary">{msg}</Text>}</HStack>
       </div>
+      <Branding S={S} act={act} />
       {be.mode === 'demo' && <HStack gap={3} vAlign="center" wrap="wrap">
         <Button label={sure ? 'Reset everything now' : 'Reset sample data'} variant={sure ? 'destructive' : 'ghost'} onClick={async () => {if (!sure) {setSure(true); return;} await act(b => b.reset()); setSure(false); setMsg('Sample data reset.');}} />
         {sure && <Button label="Keep my data" variant="ghost" onClick={() => setSure(false)} />}
       </HStack>}
     </VStack>
+  );
+}
+
+const SWATCHES = ['#2337e0', '#0f766e', '#b91c1c', '#7c3aed', '#c2410c', '#0369a1', '#15803d', '#a21caf'];
+function Branding({S, act}) {
+  const sc = S.school, has = sc.plan === 'campus-plus';
+  const [b, setB] = useState({on: false, short: '', color: SWATCHES[0], logo: '', ...(sc.brand || {})});
+  const [msg, setMsg] = useState('');
+  const pick = async e => {const f = e.target.files?.[0]; if (!f) return; try {setB({...b, logo: await readLogo(f)}); setMsg('');} catch (x) {setMsg(x.message);} e.target.value = '';};
+  const save = () => {act(x => x.saveSchool({...sc, brand: {...b, short: b.short.trim().slice(0, 4)}})); setMsg(b.on ? 'Saved. Staff, parents and students now see your name, logo and colour.' : 'Saved.');};
+  return (
+    <div className="band">
+      <VStack gap={1}><Heading level={3}>White label</Heading>
+        <Text type="supporting">{has ? 'Your campus name, logo and colour on the sign-in page, the web app and the parents’ app, in place of ours.' : 'White label is part of the Campus Plus plan. Talk to us to add it.'}</Text></VStack>
+      <Switch label="Use our own branding" value={has && !!b.on} onChange={v => setB({...b, on: v})} isDisabled={!has} disabledMessage="Part of the Campus Plus plan" />
+      {has && <>
+        <Grid columns={{minWidth: 200}} gap={3}>
+          <TextInput label="Short name" description="Up to 4 letters, shown when there is no logo" value={b.short} onChange={v => setB({...b, short: v.toUpperCase().slice(0, 4)})} />
+          <label className="file"><Text type="label" display="block">Logo</Text><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={pick} /><Text type="supporting" display="block">PNG, JPG, WebP or SVG, up to 200 KB</Text></label>
+        </Grid>
+        <div><Text type="label" display="block">Colour</Text>
+          <div className="swatches" role="radiogroup" aria-label="Brand colour">{SWATCHES.map(c => <button key={c} type="button" role="radio" aria-checked={b.color === c} aria-label={'Colour ' + c} className="sw" style={{background: c}} onClick={() => setB({...b, color: c})} />)}
+            <label className="sw custom" title="Your own colour"><input type="color" value={b.color} onChange={e => setB({...b, color: e.target.value})} aria-label="Your own colour" /></label></div></div>
+        <div className="preview" style={{'--pv': b.color}}>
+          <div className="pv-top"><Mark b={{...b, name: sc.name}} /><div><b>{sc.name}</b><span>Staff portal</span></div></div>
+          <div className="pv-body"><span className="pv-chip">Fees due ₹12,000</span><span className="pv-btn">Pay now</span></div>
+        </div>
+        {b.logo && <div><Button label="Remove logo" variant="ghost" onClick={() => setB({...b, logo: ''})} /></div>}
+      </>}
+      <HStack gap={3} vAlign="center" wrap="wrap"><Button label="Save branding" variant="primary" onClick={save} isDisabled={!has} />{msg && <Text color="secondary">{msg}</Text>}</HStack>
+    </div>
   );
 }
 

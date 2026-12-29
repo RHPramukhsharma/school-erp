@@ -5,6 +5,8 @@ on:
     inputs:
       school_name: {description: 'First school name (first deploy only)', required: false}
       admin_email: {description: 'Group admin email (first deploy only)', required: false}
+      campus_slug: {description: 'Short web name for the campus, like svs (optional)', required: false}
+      white_label: {description: 'Turn on white label (Campus Plus plan)', type: boolean, default: false}
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -34,9 +36,11 @@ jobs:
         env:
           SCHOOL_NAME: ${{ inputs.school_name }}
           ADMIN_EMAIL: ${{ inputs.admin_email }}
+          CAMPUS_SLUG: ${{ inputs.campus_slug }}
+          PLAN: ${{ inputs.white_label && 'campus-plus' || 'standard' }}
         run: |
           cd server
           export TABLE=$(node -e "console.log(require('../infra/outputs.json').SchoolErp.TableName)")
           export USER_POOL_ID=$(node -e "console.log(require('../infra/outputs.json').SchoolErp.UserPoolId)")
-          node scripts/seed.js "$SCHOOL_NAME" "$ADMIN_EMAIL"
+          node scripts/seed.js "$SCHOOL_NAME" "$ADMIN_EMAIL" "$CAMPUS_SLUG" "$PLAN"
       - run: cat infra/outputs.json

@@ -1,13 +1,15 @@
-// School ERP mobile app: for parents, students and people a school gives access to.
+// Campora mobile app: for parents, students and people a campus gives access to.
+// White label: a campus on the Campus Plus plan shows its own name, logo and colour after sign-in.
 import {useEffect, useMemo, useState} from 'react';
 import {StatusBar} from 'expo-status-bar';
-import {ActivityIndicator, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {ActivityIndicator, Image, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import Svg, {Path, Rect, Circle, SvgXml} from 'react-native-svg';
 import QRCode from 'qrcode';
 import {pickBackend} from './src/backend.js';
 import {rs, today} from './src/store.js';
 
-const C = {brand: '#2337e0', deep: '#18206a', ink: '#0d1130', mute: '#5b6386', line: '#e3e7f8', soft: '#f3f5ff', sun: '#ffc83d', ok: '#0b7a3b', warn: '#c2410c', white: '#fff'};
+const BASE = '#2337e0';
+const C = {brand: BASE, deep: '#18206a', ink: '#0d1130', mute: '#5b6386', line: '#e3e7f8', soft: '#f3f5ff', sun: '#ffc83d', ok: '#0b7a3b', warn: '#c2410c', white: '#fff'};
 const FAMILY = ['parent', 'student'];
 const DOC_TYPES = ['Transfer certificate', 'Bonafide certificate', 'Study certificate', 'Character certificate'];
 
@@ -24,7 +26,7 @@ const P = {
 const Icon = ({d, color = C.ink, size = 22}) => <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"><Path d={d} /></Svg>;
 
 function Btn({label, onPress, kind = 'primary', busy, disabled}) {
-  const st = kind === 'primary' ? s.btnP : kind === 'dark' ? s.btnD : s.btnG;
+  const st = kind === 'primary' ? [s.btnP, {backgroundColor: C.brand}] : kind === 'dark' ? s.btnD : s.btnG;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={busy || disabled} style={({pressed}) => [s.btn, st, (pressed || disabled) && {opacity: .75}]}>
       {busy ? <ActivityIndicator color={kind === 'ghost' ? C.brand : C.white} /> : <Text style={[s.btnT, kind === 'ghost' && {color: C.brand}]}>{label}</Text>}
@@ -46,16 +48,19 @@ export default function App() {
   };
   const act = async fn => {setErr(''); try {await fn(be); setS(await be.load());} catch (e) {setErr(e.message || 'Something went wrong');}};
   if (!be) return <View style={s.center}><ActivityIndicator color={C.brand} /></View>;
+  if (!user || !S) {C.brand = BASE;}
   if (!user || !S) return <SignIn be={be} onIn={async u => {setUser(u); setS(await withDays(be)); setTab(u.role === 'student' ? 'hw' : 'home');}} />;
 
   const kids = S.students.filter(k => user.role === 'parent' ? k.parent === user.email : k.student === user.email);
   const props = {S, kids, user, act, be};
+  const wl = S.school.plan === 'campus-plus' && S.school.brand?.on && /^#[0-9a-f]{6}$/i.test(S.school.brand.color || '') ? S.school.brand : null;
+  C.brand = wl ? wl.color : BASE;
   const TABS = user.role === 'student' ? STUDENT_TABS : PARENT_TABS;
   const Screen = {home: Home, hw: Homework, fees: Fees, att: Attendance, docs: Docs, me: Me}[tab] || Homework;
   return (
     <SafeAreaView style={s.app}>
       <StatusBar style="light" />
-      <View style={s.top}><View style={s.row}><Text style={s.topSmall}>{S.school.name}</Text>{user.role === 'parent' && <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => setTab('me')} style={s.meBtn}><Icon d={P.user} color={C.white} /></Pressable>}</View><Text style={s.topBig}>{tab === 'home' ? 'Hello' : (TABS.find(x => x[0] === tab) || ['', 'Profile'])[1]}</Text></View>
+      <View style={[s.top, {backgroundColor: C.brand}]}><View style={s.row}><View style={[s.row, {gap: 10, justifyContent: 'flex-start', flex: 1}]}>{wl && (wl.logo ? <Image source={{uri: wl.logo}} style={s.logo} accessibilityIgnoresInvertColors /> : <View style={s.logoMark}><Text style={[s.logoT, {color: C.brand}]}>{(wl.short || S.school.name).slice(0, 4)}</Text></View>)}<Text style={s.topSmall} numberOfLines={1}>{S.school.name}</Text></View>{user.role === 'parent' && <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => setTab('me')} style={s.meBtn}><Icon d={P.user} color={C.white} /></Pressable>}</View><Text style={s.topBig}>{tab === 'home' ? 'Hello' : (TABS.find(x => x[0] === tab) || ['', 'Profile'])[1]}</Text></View>
       <ScrollView contentContainerStyle={s.body}>
         {err ? <Card style={{borderColor: '#f5c2b8', backgroundColor: '#fff4f1'}}><Text style={{color: C.warn}}>{err}</Text></Card> : null}
         <Screen {...props} go={setTab} signOut={() => {be.signOut(); setUser(null); setS(null);}} />
@@ -86,9 +91,9 @@ function SignIn({be, onIn}) {
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{flexGrow: 1, justifyContent: 'flex-end'}}>
         <View style={s.hero}>
-          <View style={s.mark}><Text style={s.markT}>S</Text></View>
+          <View style={s.row}><View style={[s.row, {gap: 10, justifyContent: 'flex-start'}]}><View style={s.mark}><Text style={s.markT}>C</Text></View><Text style={s.brandT}>Campora</Text></View></View>
           <Text style={s.heroT}>Your child’s school day,{'\n'}<Text style={{color: C.sun}}>in your pocket.</Text></Text>
-          <Text style={s.heroP}>Fees, attendance, the school bus and certificates. Use the email your school gave access to.</Text>
+          <Text style={s.heroP}>Homework, fees, attendance, the school bus and certificates. Use the email your school or college gave access to.</Text>
         </View>
         <View style={s.sheet}>
           <Text style={s.h2}>Sign in</Text>
@@ -210,9 +215,9 @@ function Docs({S, kids, user, act}) {
     <View style={{gap: 12}}>
       {user.role === 'parent' && kids.length > 0 && <Card>
         <Text style={s.h3}>Request a document</Text>
-        {kids.length > 1 && <><Text style={s.label}>Child</Text><View style={s.chips}>{kids.map(k => <Pressable key={k.id} onPress={() => setSid(k.id)} style={[s.chip, sid === k.id && s.chipOn]} accessibilityState={{selected: sid === k.id}}><Text style={{color: sid === k.id ? C.white : C.brand}}>{k.name}</Text></Pressable>)}</View></>}
+        {kids.length > 1 && <><Text style={s.label}>Child</Text><View style={s.chips}>{kids.map(k => <Pressable key={k.id} onPress={() => setSid(k.id)} style={[s.chip, sid === k.id && [s.chipOn, {backgroundColor: C.brand, borderColor: C.brand}]]} accessibilityState={{selected: sid === k.id}}><Text style={{color: sid === k.id ? C.white : C.brand}}>{k.name}</Text></Pressable>)}</View></>}
         <Text style={s.label}>Document</Text>
-        <View style={s.chips}>{DOC_TYPES.map(t => <Pressable key={t} onPress={() => setType(t)} style={[s.chip, type === t && s.chipOn]} accessibilityState={{selected: type === t}}><Text style={{color: type === t ? C.white : C.brand}}>{t}</Text></Pressable>)}</View>
+        <View style={s.chips}>{DOC_TYPES.map(t => <Pressable key={t} onPress={() => setType(t)} style={[s.chip, type === t && [s.chipOn, {backgroundColor: C.brand, borderColor: C.brand}]]} accessibilityState={{selected: type === t}}><Text style={{color: type === t ? C.white : C.brand}}>{t}</Text></Pressable>)}</View>
         <Text style={s.label} nativeID="rs">Reason (optional)</Text>
         <TextInput accessibilityLabelledBy="rs" style={s.input} value={reason} onChangeText={setReason} placeholder="For example, moving to Bengaluru" placeholderTextColor="#9aa1c0" />
         <Btn label="Send request" busy={busy} onPress={async () => {setBusy(true); await act(b => b.requestDoc(sid, type, reason.trim())); setReason(''); setBusy(false);}} />
@@ -266,7 +271,11 @@ const s = StyleSheet.create({
   sheet: {backgroundColor: C.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 40},
   chips: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, marginBottom: 6},
   chip: {borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center'},
-  chipOn: {backgroundColor: C.brand, borderColor: C.brand},
+  chipOn: {backgroundColor: BASE, borderColor: BASE},
+  logo: {width: 30, height: 30, borderRadius: 8, backgroundColor: '#fff'},
+  logoMark: {minWidth: 30, height: 30, paddingHorizontal: 5, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center'},
+  logoT: {fontWeight: '800', fontSize: 11},
+  brandT: {color: '#fff', fontWeight: '800', fontSize: 20},
   kid: {flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.white, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: C.line, ...shadow},
   avatar: {width: 52, height: 52, borderRadius: 18, backgroundColor: C.sun, alignItems: 'center', justifyContent: 'center'},
   avatarT: {fontSize: 22, fontWeight: '800', color: C.ink},

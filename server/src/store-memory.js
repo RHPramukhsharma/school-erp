@@ -7,6 +7,7 @@ export function memoryStore() {
     get: async (sid, type, id) => structuredClone(m.get(k('S', sid, type, id))),
     put: async (sid, type, item) => void m.set(k('S', sid, type, item.id), structuredClone(item)),
     list: async (sid, type) => [...m.entries()].filter(([key]) => key.startsWith(k('S', sid, type) + '#')).map(([, v]) => structuredClone(v)),
+    getSlug: async x => m.get(k('SLUG', x)), putSlug: async x => void m.set(k('SLUG', x.slug), x),
     getVerify: async id => m.get(k('VERIFY', id)), putVerify: async v => void m.set(k('VERIFY', v.id), v),
     getOrder: async id => m.get(k('ORDER', id)), putOrder: async o => void m.set(k('ORDER', o.orderId), o),
     async applyPayment(sid, studentId, r) {

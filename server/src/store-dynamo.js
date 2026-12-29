@@ -23,6 +23,7 @@ export function dynamoStore(TableName, client = DynamoDBDocumentClient.from(new 
       } while (ExclusiveStartKey);
       return out;
     },
+    getSlug: slug => get('SLUG#' + slug, 'META'), putSlug: x => put('SLUG#' + x.slug, 'META', x),
     getVerify: id => get('VERIFY#' + id, 'META'), putVerify: v => put('VERIFY#' + v.id, 'META', v),
     getOrder: id => get('ORDER#' + id, 'META'), putOrder: o => put('ORDER#' + o.orderId, 'META', o),
     // Adds the receipt and raises the paid amount in one transaction; a repeat of the same receipt id is ignored.

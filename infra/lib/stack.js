@@ -53,6 +53,7 @@ export class SchoolErpStack extends Stack {
     const integ = new HttpLambdaIntegration('ApiInt', fn);
     api.addRoutes({path: '/verify/{id}', methods: [apigw.HttpMethod.GET], integration: integ});
     api.addRoutes({path: '/payments/webhook', methods: [apigw.HttpMethod.POST], integration: integ});
+    api.addRoutes({path: '/brand/{slug}', methods: [apigw.HttpMethod.GET], integration: integ});
     api.addRoutes({path: '/{proxy+}', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST, apigw.HttpMethod.PUT, apigw.HttpMethod.PATCH], integration: integ, authorizer: auth});
     // Stop runaway traffic before it costs money.
     const stage = api.defaultStage.node.defaultChild; stage.defaultRouteSettings = {throttlingBurstLimit: 2000, throttlingRateLimit: 1000};

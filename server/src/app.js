@@ -49,6 +49,13 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
     const valid = await signer.verify(certBody(school, d), d.sig);
     return {status: 200, body: {valid, type: d.type, student: d.sname, issued: d.issued, school: school.name}};
   }
+  if (is('GET', 'brand', '*')) {
+    // White label: only campuses on the Campus Plus plan that turned it on get their own look.
+    const x = await store.getSlug(String(parts[1]).toLowerCase());
+    const sc = x && await store.getSchool(x.schoolId);
+    if (!sc || sc.plan !== 'campus-plus' || !sc.brand?.on) return {status: 404, body: {}};
+    return {status: 200, body: {name: sc.name, short: sc.brand.short || '', color: sc.brand.color, logo: sc.brand.logo || ''}};
+  }
   if (is('POST', 'payments', 'webhook')) {
     if (!payments) fail(404, 'Payments are not set up');
     const evt = payments.readWebhook(req.rawBody, req.headers || {});
@@ -85,6 +92,12 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
     const next = {...school, name: str(body.name, 120) || school.name, levelWord,
       levels: (body.levels || []).map(x => str(x, 30)).filter(Boolean).slice(0, 40),
       sections: (body.sections || []).map(x => str(x, 10)).filter(Boolean).slice(0, 26)};
+    if (body.brand) {
+      const b = body.brand, logo = typeof b.logo === 'string' ? b.logo : '';
+      if (b.color && !/^#[0-9a-f]{6}$/i.test(b.color)) fail(400, 'Colour must look like #1a2b3c');
+      if (logo && (!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(logo) || logo.length > 280000)) fail(400, 'Logo must be a PNG, JPG, WebP or SVG under 200 KB');
+      next.brand = {on: !!b.on && school.plan === 'campus-plus', short: str(b.short, 4).toUpperCase(), color: b.color || '#2337e0', logo};
+    }
     await store.putSchool(next);
     return {status: 200, body: next};
   }

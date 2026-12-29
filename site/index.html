@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>School ERP for Indian schools</title>
-<meta name="claude:search" content="A product website for a school ERP and learning app. A 3D scroll story follows a student through one school day, from waking up and the bus ride to class, homework and sleep, and shows what the app does at each step. Below it are how access works, features, bulk pricing with a cost calculator, progress so far, how it scales, a contact form and a choice between the web app and the Android app. Works like a SaaS landing page with an interactive 3D scene.">
+<title>Campora: one app for schools, colleges and universities</title>
+<meta name="claude:search" content="A product website for Campora, an ERP and learning app for schools, colleges and universities. A 3D scroll story follows a student through one school day, from waking up and the bus ride to class, homework and sleep, and shows what the app does at each step. Below it are how access works, features, bulk pricing with a cost calculator, progress so far, how it scales, a contact form and a choice between the web app and the Android app. Works like a SaaS landing page with an interactive 3D scene.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -146,28 +146,83 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
 .sales{position:fixed;inset-inline-end:16px;bottom:16px;z-index:15;min-height:48px;padding:0 20px;border-radius:14px;border:0;background:#2337e0;color:#fff;font:700 15px Inter,sans-serif;box-shadow:0 12px 30px #2337e055;cursor:pointer}
 .sales:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 @media(max-width:860px){.hero2 .panel{grid-template-columns:minmax(0,1fr)}.start{justify-self:stretch;width:100%}}
+
+/* Campora refresh */
+.btn.blue{background:#2337e0;color:#fff;box-shadow:0 14px 34px #2337e055}
+.btn.ghost{background:#ffffffb3;color:#0d1130;border:1px solid #d6dcfb;backdrop-filter:blur(8px)}
+.btn.ghost2{background:#fff;color:#0d1130;border:1px solid var(--line)}
+.hero2 .panel{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);isolation:isolate}
+.blob{position:absolute;z-index:-1;border-radius:50%;filter:blur(60px);opacity:.55;animation:float 14s ease-in-out infinite alternate}
+.b1{width:420px;height:420px;background:#7ea2ff;top:-120px;right:8%}
+.b2{width:340px;height:340px;background:#c4b5fd;bottom:10%;left:-80px;animation-delay:-5s}
+.b3{width:260px;height:260px;background:#99f6e4;top:30%;right:-60px;animation-delay:-9s}
+@keyframes float{to{transform:translate(40px,30px) scale(1.12)}}
+.eyebrow{display:inline-block;font:700 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#2337e0;background:#ffffffc0;border:1px solid #dfe4ff;padding:7px 12px;border-radius:999px;margin-bottom:18px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.ticks{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;margin:22px 0 0;color:#2b3156;font-size:15px;font-weight:500}
+.ticks li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-inline-end:8px;vertical-align:middle;box-shadow:0 0 0 4px #16a34a22}
+.stack{position:relative;min-height:360px;perspective:1200px;--px:0;--py:0}
+.wl{--d:0;position:absolute;top:50%;left:50%;width:min(300px,78%);border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 30px 60px #1a237e33,0 2px 0 #fff inset;
+  transform:translate(-50%,-50%) translate(calc(var(--d) * 46px),calc(var(--d) * -30px)) rotateY(calc(-16deg + var(--px) * 16deg)) rotateX(calc(8deg - var(--py) * 12deg)) scale(calc(1 - var(--d) * .07));
+  opacity:calc(1 - var(--d) * .22);transition:transform .9s cubic-bezier(.2,.7,.2,1),opacity .9s}
+.wl-top{display:flex;gap:12px;align-items:center;padding:16px;background:var(--c);color:#fff}
+.wl-top i{font-style:normal;display:grid;place-items:center;min-width:40px;height:40px;padding:0 6px;border-radius:12px;background:#fff;color:var(--c);font:800 12px Inter,sans-serif}
+.wl-top b{display:block;font:700 15px "Plus Jakarta Sans"}.wl-top span{font-size:12px;opacity:.85}
+.wl-body{padding:16px;display:grid;gap:10px}
+.wl-tile{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:color-mix(in oklch,var(--c) 9%,#fff);font-size:14px;color:#3b4266}
+.wl-tile b{color:var(--c);font:800 16px "Plus Jakarta Sans"}
+.wl-bar{height:8px;border-radius:4px;background:#eef0f7;overflow:hidden}.wl-bar i{display:block;height:100%;background:var(--c);border-radius:4px}
+.wl-btn{text-align:center;padding:11px;border-radius:12px;background:var(--c);color:#fff;font-weight:700;font-size:14px}
+.wlsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.wlsteps>div{border-radius:22px;padding:24px;background:linear-gradient(160deg,#f5f7ff,#fff);border:1px solid var(--line)}
+.wlsteps em{font-style:normal;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#2337e0;color:#fff;font:800 18px "Plus Jakarta Sans";margin-bottom:14px}
+.wlsteps h3{font-size:20px;margin-bottom:6px}.wlsteps p{margin:0;color:var(--mute)}
+.tick{display:flex;gap:10px;align-items:center;font-size:15px!important;color:var(--ink)!important;cursor:pointer}
+.tick input{width:20px!important;min-height:20px!important;height:20px}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.feat{transition:transform .2s ease,box-shadow .25s ease}
+/* Sales steps */
+.stepper{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 20px}
+.stepper li{flex:1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);padding-bottom:10px;border-bottom:3px solid var(--line)}
+.stepper li span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft);font-size:13px}
+.stepper li.on{color:#2337e0;border-color:#2337e0}.stepper li.on span{background:#2337e0;color:#fff}
+.stepper li.done{color:#0b7a3b;border-color:#0b7a3b}.stepper li.done span{background:#0b7a3b;color:#fff}
+.st{display:none;border:0;padding:0;margin:0;gap:12px}.st.on{display:grid;animation:pop .3s ease}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lbl{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:600 14px Inter,sans-serif;color:var(--ink);cursor:pointer}
+.pills button[aria-checked=true],.pills button[aria-pressed=true]{background:#2337e0;border-color:#2337e0;color:#fff}
+.pills button:focus-visible{outline:3px solid #2337e0;outline-offset:2px}
+.modal select{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);font:16px Inter,sans-serif;background:#fff;color:var(--ink)}
+.review{padding:14px 16px;border-radius:14px;background:var(--soft);font-size:15px;line-height:1.5}
+.fnav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}.fnav .btn:last-child{margin-inline-start:auto}
+@media(max-width:860px){.hero2 .panel{grid-template-columns:minmax(0,1fr)}.stack{min-height:330px}}
+@media(prefers-reduced-motion:reduce){.blob{animation:none}.wl{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
-<header class="nav"><b><span class="mark">S</span>School ERP</b>
-<a class="lnk hide-sm" href="#who">How it works</a><a class="lnk hide-sm" href="#features">Features</a><a class="lnk hide-sm" href="#pricing">Pricing</a><button class="lnk hide-sm" type="button" data-open="contact">Contact</button>
+<header class="nav"><b><span class="mark">C</span>Campora</b>
+<a class="lnk hide-sm" href="#who">How it works</a><a class="lnk hide-sm" href="#features">Features</a><a class="lnk hide-sm" href="#brand">White label</a><a class="lnk hide-sm" href="#pricing">Pricing</a><button class="lnk hide-sm" type="button" data-open="contact">Contact</button>
 <a class="btn primary sm" data-web href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Sign in</a></header>
 <nav class="progress" aria-hidden="true" id="dots"></nav>
 
 <section class="hero2">
   <div class="panel">
+    <div class="blob b1" aria-hidden="true"></div><div class="blob b2" aria-hidden="true"></div><div class="blob b3" aria-hidden="true"></div>
     <div class="copy">
-      <h1>Every school day,<br><span>in one app.</span></h1>
-      <p>One ERP for schools, colleges and institutes: admissions, fees, attendance, the school bus, homework and verified certificates. Each campus gets its own logins.</p>
-      <p class="trust">Built in Mysuru, with data kept in India.</p>
+      <span class="eyebrow">For schools, colleges and universities</span>
+      <h1>Every campus day,<br><span>in one app.</span></h1>
+      <p>Admissions, fees, attendance, homework, the school bus and verified certificates. Every campus gets its own logins, and on Campus Plus its own name, logo and colours.</p>
+      <div class="hero-cta"><button class="btn blue" type="button" data-open="contact">Talk to sales</button><a class="btn ghost" href="#who">See how it works</a></div>
+      <ul class="ticks"><li>Verified digital TCs</li><li>Parent app included</li><li>Your brand on Campus Plus</li></ul>
     </div>
-    <div class="start">
-      <b>Get started</b>
-      <a class="opt" data-web href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><div><b>Web app</b><span>For schools, colleges and offices that run the ERP</span></div></a>
-      <a class="opt" data-mobile href="https://claude.ai/artifact/MduurnshPK2jtAkTH9kE5Q"><i><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></i><div><b>Mobile app</b><span>For parents and people your school gives access to</span></div></a>
-      <button class="btn dark wide" type="button" data-open="contact">Talk to sales</button>
-      <small>See the story below to follow a school day.</small>
+    <div class="stack" id="stack" role="img" aria-label="The same app shown in three campus brands: teal, purple and red">
+      <div class="wl" style="--c:#7c3aed"><div class="wl-top"><i>SAC</i><div><b>Sample Arts College</b><span>Parent app</span></div></div><div class="wl-body"><div class="wl-tile"><span>Homework due</span><b>2</b></div><div class="wl-tile"><span>Fees due</span><b>₹18,500</b></div><div class="wl-bar"><i style="width:62%"></i></div><div class="wl-btn">Pay fees</div></div></div>
+      <div class="wl" style="--c:#b91c1c"><div class="wl-top"><i>STU</i><div><b>Sample Tech University</b><span>Staff portal</span></div></div><div class="wl-body"><div class="wl-tile"><span>Present today</span><b>1,284</b></div><div class="wl-tile"><span>TCs to sign</span><b>3</b></div><div class="wl-bar"><i style="width:88%"></i></div><div class="wl-btn">Open requests</div></div></div>
+      <div class="wl" style="--c:#0f766e"><div class="wl-top"><i>SVS</i><div><b>Sample Vidya School</b><span>Parent app</span></div></div><div class="wl-body"><div class="wl-tile"><span>Bus</span><b>2 stops away</b></div><div class="wl-tile"><span>Homework due</span><b>1</b></div><div class="wl-bar"><i style="width:45%"></i></div><div class="wl-btn">See homework</div></div></div>
     </div>
     <canvas id="glossy" aria-hidden="true"></canvas>
   </div>
@@ -195,6 +250,17 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
     <div class="grid" id="feats"></div>
   </section>
 
+  <section class="block" id="brand">
+    <div class="kicker">White label</div>
+    <h2>Your campus name on every screen</h2>
+    <p class="lead">On Campus Plus, staff, parents and students see your name, logo and colours on the sign-in page, the web app and the parents’ app. Each campus signs in at its own web address, and nobody sees ours.</p>
+    <div class="wlsteps">
+      <div><em>1</em><h3>Upload your logo</h3><p>PNG, JPG or SVG from your admin settings.</p></div>
+      <div><em>2</em><h3>Pick your colour</h3><p>Buttons, headers and the app bar follow it.</p></div>
+      <div><em>3</em><h3>Share your sign-in link</h3><p>Staff and parents land on your branded page.</p></div>
+    </div>
+  </section>
+
   <div class="band"><section class="block" id="pricing">
     <div class="kicker">Pricing</div>
     <h2>The more students, the lower the price</h2>
@@ -202,12 +268,13 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
     <div class="pricewrap">
       <div>
         <table class="tiers"><thead><tr><th>Students</th><th>Best for</th><th>Per student a year</th></tr></thead><tbody id="tierRows"></tbody></table>
-        <p class="note">Setup from ₹10,000 per campus, one time, with data moved from Excel and staff training. WhatsApp alerts at cost. Prices are introductory and exclude GST.</p>
+        <p class="note">Setup from ₹10,000 per campus, one time, with data moved from Excel and staff training. Campus Plus adds white label for ₹30,000 per campus a year. WhatsApp alerts at cost. Prices are introductory and exclude GST.</p>
       </div>
       <div class="calc">
         <b style="font:700 20px 'Plus Jakarta Sans'">Work out your cost</b>
         <div><label for="cStu">Total students</label><input id="cStu" type="number" inputmode="numeric" min="1" value="800"></div>
         <div><label for="cCam">Campuses</label><input id="cCam" type="number" inputmode="numeric" min="1" value="1"></div>
+        <label class="tick"><input type="checkbox" id="cWl"> Campus Plus: our own name, logo and colours</label>
         <div><span class="total" id="cYear">₹0</span><div class="sub" id="cSub"></div></div>
         <button class="btn primary" type="button" data-open="contact">Ask for this quote</button>
       </div>
@@ -217,7 +284,7 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
   <section class="block">
     <div class="two">
       <div><div class="kicker">Built so far</div><h2>Where the product stands today</h2>
-        <p class="lead">We are starting with a small pilot around Mysuru. There are no live schools yet, so user numbers will appear here once they are real.</p></div>
+        <p class="lead">We are starting with a small pilot. There are no live schools yet, so user numbers will appear here once they are real.</p></div>
       <div class="steps">
         <div class="step done"><b>Market research and plan</b><span>Checked the main school ERPs in India and where they fall short.</span></div>
         <div class="step done"><b>First version of the web app</b><span>Email-code sign-in, admissions, fees, attendance, editable class labels, signed TCs with QR checks.</span></div>
@@ -241,11 +308,11 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
   </section>
 
   <div class="cta"><section class="block">
-    <h2>Bring your school on board</h2>
+    <h2>Bring your campus on board</h2>
     <p class="lead">See the web app with sample accounts, or tell us about your institution and we’ll set up a pilot.</p>
     <div class="row"><button class="btn primary" type="button" data-open="apps">Get the app</button><button class="btn glass" type="button" data-open="contact">Contact us</button></div>
   </section></div>
-  <footer><span>School ERP · made in Mysuru</span><span>Sample story and characters. Prices are introductory and may change.</span></footer>
+  <footer><span>Campora</span><span>Sample story and characters. Prices are introductory and may change.</span></footer>
 </div>
 <button class="sales" type="button" data-open="contact">Contact sales</button>
 
@@ -262,9 +329,31 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
 
 <div class="modal" id="contact" role="dialog" aria-modal="true" aria-labelledby="conT"><div class="sheet">
   <button class="x" type="button" data-close aria-label="Close">×</button>
-  <h2 id="conT">Talk to us</h2><p>Tell us about your institution and we’ll reply with a quote and a pilot plan.</p>
-  <form class="form" id="cform">
-    <div class="pair"><div><label for="fName">Your name</label><input id="fName" required autocomplete="name"></div><div><label for="fOrg">School, college or group</label><input id="fOrg" required></div></div>
+  <h2 id="conT">Talk to sales</h2><p>Three short steps. We reply with a quote and a pilot plan.</p>
+  <ol class="stepper" id="stepper"><li class="on"><span>1</span>Institution</li><li><span>2</span>About you</li><li><span>3</span>What you need</li></ol>
+  <form class="form" id="cform" novalidate>
+    <fieldset class="st on" data-s="0"><legend class="sr">Institution</legend>
+      <div><label for="fOrg">Institution name</label><input id="fOrg" required autocomplete="organization" placeholder="For example, Sample Vidya School"></div>
+      <div><span class="lbl" id="typeL">Type</span><div class="pills" role="radiogroup" aria-labelledby="typeL" id="fType">
+        <button type="button" role="radio" aria-checked="true">School</button><button type="button" role="radio" aria-checked="false">College</button><button type="button" role="radio" aria-checked="false">University</button><button type="button" role="radio" aria-checked="false">Coaching institute</button><button type="button" role="radio" aria-checked="false">Group of campuses</button></div></div>
+      <div class="pair"><div><label for="fCity">City</label><input id="fCity" required autocomplete="address-level2"></div><div><label for="fStu">Students</label><input id="fStu" type="number" inputmode="numeric" min="1" required></div></div>
+      <div><label for="fCam">Campuses</label><input id="fCam" type="number" inputmode="numeric" min="1" value="1"></div>
+    </fieldset>
+    <fieldset class="st" data-s="1"><legend class="sr">About you</legend>
+      <div class="pair"><div><label for="fName">Your name</label><input id="fName" required autocomplete="name"></div><div><label for="fRole">Your role</label><select id="fRole"><option>Owner or trustee</option><option>Principal or director</option><option>Administrator</option><option>IT head</option><option>Other</option></select></div></div>
+      <div class="pair"><div><label for="fMail">Work email</label><input id="fMail" type="email" required autocomplete="email"></div><div><label for="fPhone">Phone (optional)</label><input id="fPhone" type="tel" autocomplete="tel" inputmode="tel"></div></div>
+    </fieldset>
+    <fieldset class="st" data-s="2"><legend class="sr">What you need</legend>
+      <div><span class="lbl" id="needL">What do you want to start with?</span><div class="pills multi" id="fNeed" aria-labelledby="needL">
+        <button type="button" aria-pressed="true">Admissions and fees</button><button type="button" aria-pressed="true">Attendance and homework</button><button type="button" aria-pressed="false">Parent app</button><button type="button" aria-pressed="false">Bus tracking</button><button type="button" aria-pressed="false">Digital TCs and certificates</button><button type="button" aria-pressed="false">White label</button></div></div>
+      <div><label for="fWhen">When would you like to start?</label><select id="fWhen"><option>This month</option><option>Next academic year</option><option>Just exploring</option></select></div>
+      <div><label for="fNote">Anything else (optional)</label><textarea id="fNote" rows="3"></textarea></div>
+      <div class="review" id="review"></div>
+    </fieldset>
+    <div class="fnav"><button class="btn ghost2" type="button" id="back" hidden>Back</button><button class="btn blue" type="submit" id="next">Next</button></div>
+    <p class="msg" id="cMsg" role="status"></p>
+  </form>
+</div></div>
     <div class="pair"><div><label for="fMail">Email</label><input id="fMail" type="email" required autocomplete="email"></div><div><label for="fStu">Number of students</label><input id="fStu" type="number" inputmode="numeric" min="1"></div></div>
     <div><label for="fNote">Message</label><textarea id="fNote" rows="3" placeholder="What would you like to know?"></textarea></div>
     <button class="btn primary" type="submit">Send</button>
@@ -292,7 +381,7 @@ const IC = {
 };
 const svg = k => '<svg viewBox="0 0 24 24">' + IC[k] + '</svg>';
 const CH = [
-  {t:'6:30 AM', h:'Good morning', p:'Ananya stretches as the sun comes up over Mysuru.', i:'sun', a:'Today', b:'Maths test in period 2, PE uniform day'},
+  {t:'6:30 AM', h:'Good morning', p:'Ananya stretches as the sun comes up.', i:'sun', a:'Today', b:'Maths test in period 2, PE uniform day'},
   {t:'7:15 AM', h:'Get ready', p:'Uniform on, ribbons tied, homework packed in the bag.', i:'bag', a:'Homework', b:'2 tasks due today, both marked done'},
   {t:'7:40 AM', h:'Off to school', p:'She waves as the yellow bus turns into her street.', i:'bus', a:'Bus alert', b:'Bus is one stop away. Sent by push and WhatsApp'},
   {t:'9:00 AM', h:'In class', p:'Hand up for every question in science today.', i:'check', a:'Attendance', b:'Marked present in one tap by her teacher'},
@@ -323,11 +412,11 @@ const rows = document.getElementById('tierRows');
 const calc = () => {
   const s = Math.max(1, Math.round(+document.getElementById('cStu').value || 1)), c = Math.max(1, Math.round(+document.getElementById('cCam').value || 1)), i = tierFor(s), rate = TIERS[i][1];
   rows.innerHTML = TIERS.map((t, n) => `<tr class="${n === i ? 'on' : ''}"><td>${label(n)}</td><td>${t[2]}</td><td>${inr(t[1])}</td></tr>`).join('');
-  const year = s * rate, setup = 10000 * c;
+  const wl = document.getElementById('cWl').checked ? 30000 * c : 0, year = s * rate + wl, setup = 10000 * c;
   document.getElementById('cYear').textContent = inr(year) + ' a year';
-  document.getElementById('cSub').textContent = `${s.toLocaleString('en-IN')} students at ${inr(rate)} each, about ${inr(year / 12)} a month. First year also has ${inr(setup)} setup for ${c} campus${c > 1 ? 'es' : ''}. GST extra.`;
+  document.getElementById('cSub').textContent = `${s.toLocaleString('en-IN')} students at ${inr(rate)} each${wl ? ' plus ' + inr(wl) + ' for white label' : ''}, about ${inr(year / 12)} a month. First year also has ${inr(setup)} setup for ${c} campus${c > 1 ? 'es' : ''}. GST extra.`;
 };
-['cStu', 'cCam'].forEach(id => document.getElementById(id).addEventListener('input', calc)); calc();
+['cStu', 'cCam', 'cWl'].forEach(id => document.getElementById(id).addEventListener('input', calc)); document.getElementById('cWl').addEventListener('change', calc); calc();
 
 // Dialogs
 let lastFocus = null;
@@ -337,14 +426,67 @@ document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click'
 document.querySelectorAll('.modal').forEach(m => {m.addEventListener('click', e => {if (e.target === m || e.target.closest('[data-close]')) close(m);});});
 addEventListener('keydown', e => {if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(close);});
 document.getElementById('playBtn').addEventListener('click', () => {document.getElementById('playMsg').textContent = 'The Android app goes on Google Play after the pilot. Until then, open the mobile app above.';});
-document.getElementById('cform').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = id => document.getElementById(id).value.trim(), msg = document.getElementById('cMsg');
-  if (!CONTACT_EMAIL) {msg.textContent = 'Thanks. Our contact email is being set up, so please check back shortly.'; return;}
-  const body = `Name: ${v('fName')}\nInstitution: ${v('fOrg')}\nEmail: ${v('fMail')}\nStudents: ${v('fStu')}\n\n${v('fNote')}`;
-  location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('School ERP enquiry from ' + v('fOrg')) + '&body=' + encodeURIComponent(body);
-  msg.textContent = 'Your email app should open with the message ready. If it doesn’t, write to ' + CONTACT_EMAIL + '.';
-});
+// Talk to sales: three short steps, then the enquiry opens in the visitor's email app.
+{
+  const form = document.getElementById('cform'), msg = document.getElementById('cMsg'), back = document.getElementById('back'), next = document.getElementById('next');
+  const steps = [...form.querySelectorAll('.st')], dots = [...document.querySelectorAll('#stepper li')];
+  const v = id => document.getElementById(id).value.trim();
+  const pick = id => [...document.querySelectorAll('#' + id + ' [aria-checked="true"], #' + id + ' [aria-pressed="true"]')].map(b => b.textContent);
+  let at = 0;
+  document.querySelectorAll('#fType button').forEach(b => b.addEventListener('click', () => document.querySelectorAll('#fType button').forEach(x => x.setAttribute('aria-checked', String(x === b)))));
+  document.querySelectorAll('#fNeed button').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));
+  const show = n => {
+    at = n; steps.forEach((s, i) => s.classList.toggle('on', i === n)); dots.forEach((d, i) => {d.classList.toggle('on', i === n); d.classList.toggle('done', i < n);});
+    back.hidden = n === 0; next.textContent = n === steps.length - 1 ? 'Send to sales' : 'Next'; msg.textContent = '';
+    if (n === 2) document.getElementById('review').innerHTML = `<b>${esc(v('fOrg'))}</b> · ${esc(pick('fType')[0])} in ${esc(v('fCity'))} · ${(+v('fStu') || 0).toLocaleString('en-IN')} students · ${esc(v('fCam') || '1')} campus` +
+      `<br>${esc(v('fName'))}, ${esc(v('fRole'))} · ${esc(v('fMail'))}`;
+    const f = steps[n].querySelector('input,select,button'); f && f.focus();
+  };
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const check = n => {
+    const bad = [...steps[n].querySelectorAll('input[required]')].find(i => !i.value.trim() || (i.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(i.value.trim())) || (i.type === 'number' && !(+i.value > 0)));
+    if (bad) {msg.textContent = 'Please fill in ' + document.querySelector(`label[for="${bad.id}"]`).textContent.toLowerCase() + '.'; bad.focus(); return false;}
+    return true;
+  };
+  back.addEventListener('click', () => show(at - 1));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!check(at)) return;
+    if (at < steps.length - 1) {show(at + 1); return;}
+    const body = `Institution: ${v('fOrg')}\nType: ${pick('fType')[0]}\nCity: ${v('fCity')}\nStudents: ${v('fStu')}\nCampuses: ${v('fCam') || 1}\n\nName: ${v('fName')}\nRole: ${v('fRole')}\nEmail: ${v('fMail')}\nPhone: ${v('fPhone')}\n\nWants to start with: ${pick('fNeed').join(', ') || 'Not sure yet'}\nStart: ${v('fWhen')}\n\n${v('fNote')}`;
+    location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('Campora enquiry from ' + v('fOrg')) + '&body=' + encodeURIComponent(body);
+    msg.textContent = 'Your email app should open with everything filled in. Press send there. If it doesn’t open, write to ' + CONTACT_EMAIL + '.';
+  });
+  document.querySelectorAll('[data-open="contact"]').forEach(b => b.addEventListener('click', () => show(0)));
+}
+
+// White label cards in the hero: they follow the pointer and take turns at the front.
+{
+  const st = document.getElementById('stack'), cards = [...st.querySelectorAll('.wl')], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let front = cards.length - 1;
+  const place = () => cards.forEach((c, i) => {const d = (i - front + cards.length) % cards.length; c.style.setProperty('--d', d); c.style.zIndex = 10 - d;});
+  place();
+  if (!still) {
+    setInterval(() => {if (document.hidden) return; front = (front + 1) % cards.length; place();}, 3200);
+    st.parentElement.addEventListener('pointermove', e => {const r = st.getBoundingClientRect(); st.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5).toFixed(3)); st.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5).toFixed(3));});
+  }
+}
+
+// Sections rise into view; feature cards tilt toward the pointer.
+{
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still && 'IntersectionObserver' in window) {
+    const els = document.querySelectorAll('.solid .block > *, .who > div, .feat, .wlsteps > div, .stat');
+    els.forEach(el => el.classList.add('rv'));
+    const ob = new IntersectionObserver(es => es.forEach(e => {if (e.isIntersecting) {e.target.classList.add('in'); ob.unobserve(e.target);}}), {threshold: .12});
+    els.forEach(el => ob.observe(el));
+    document.querySelectorAll('.feat').forEach(f => {
+      f.addEventListener('pointermove', e => {const r = f.getBoundingClientRect(); f.style.transform = `perspective(800px) rotateX(${((e.clientY - r.top) / r.height - .5) * -10}deg) rotateY(${((e.clientX - r.left) / r.width - .5) * 12}deg) translateY(-4px)`;});
+      f.addEventListener('pointerleave', () => {f.style.transform = '';});
+    });
+  }
+}
+
 
 // Glossy 3D objects on glass stands: a graduation cap, a certificate shield and a school bus.
 // mountGlossy(canvas, THREE) works with three.js r128 and later. Returns a stop function.

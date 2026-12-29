@@ -1,4 +1,4 @@
-# School ERP
+# Campora
 
 A school and college ERP with LMS, built for Indian schools first, on a core that other industries can reuse later.
 

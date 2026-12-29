@@ -113,3 +113,16 @@ test('homework: teacher sets, student sees and marks done, student blocked from 
   assert.equal((await s.call('kid@x.in', 'GET', '/docs')).status, 403);
   assert.equal((await s.call('kid@x.in', 'POST', '/homework', {subject: 'x', title: 'y', due: '2026-12-30'})).status, 403);
 });
+
+test('white label: only a Campus Plus school with branding on gets its own look', async () => {
+  const s = await seeded();
+  await s.store.putSlug({slug: 'svs', schoolId: 'SCH1'});
+  await s.call('p@x.in', 'PUT', '/school', {levelWord: 'Class', brand: {on: true, short: 'svs', color: '#0f766e'}});
+  assert.equal((await s.call(null, 'GET', '/brand/svs')).status, 404); // standard plan: stays off
+  const sc = await s.store.getSchool('SCH1'); sc.plan = 'campus-plus'; await s.store.putSchool(sc);
+  await s.call('p@x.in', 'PUT', '/school', {levelWord: 'Class', brand: {on: true, short: 'svs', color: '#0f766e'}});
+  const r = await s.call(null, 'GET', '/brand/svs');
+  assert.equal(r.status, 200); assert.equal(r.body.short, 'SVS'); assert.equal(r.body.color, '#0f766e');
+  assert.equal((await s.call('p@x.in', 'PUT', '/school', {levelWord: 'Class', brand: {on: true, color: 'red'}})).status, 400);
+  assert.equal((await s.call('p@x.in', 'PUT', '/school', {levelWord: 'Class', brand: {on: true, color: '#000000', logo: 'javascript:alert(1)'}})).status, 400);
+});

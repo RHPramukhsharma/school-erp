@@ -54,29 +54,34 @@ export class SchoolErpStack extends Stack {
     api.addRoutes({path: '/verify/{id}', methods: [apigw.HttpMethod.GET], integration: integ});
     api.addRoutes({path: '/payments/webhook', methods: [apigw.HttpMethod.POST], integration: integ});
     api.addRoutes({path: '/brand/{slug}', methods: [apigw.HttpMethod.GET], integration: integ});
+    api.addRoutes({path: '/signup', methods: [apigw.HttpMethod.POST], integration: integ});
     api.addRoutes({path: '/{proxy+}', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST, apigw.HttpMethod.PUT, apigw.HttpMethod.PATCH], integration: integ, authorizer: auth});
     // Stop runaway traffic before it costs money.
     const stage = api.defaultStage.node.defaultChild; stage.defaultRouteSettings = {throttlingBurstLimit: 2000, throttlingRateLimit: 1000};
 
     // Website at /, web app for institutions at /app/, served from a private bucket through CloudFront.
-    const web = new s3.Bucket(this, 'Web', {blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, enforceSSL: true, removalPolicy: RemovalPolicy.DESTROY, autoDeleteObjects: true});
-    const dirIndex = new cloudfront.Function(this, 'DirIndex', {code: cloudfront.FunctionCode.fromInline("function handler(e){var r=e.request;if(r.uri.endsWith('/'))r.uri+='index.html';else if(!r.uri.includes('.'))r.uri+='/index.html';return r;}")});
-    const cdn = new cloudfront.Distribution(this, 'Cdn', {
-      defaultRootObject: 'index.html',
-      defaultBehavior: {origin: origins.S3BucketOrigin.withOriginAccessControl(web), viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS, functionAssociations: [{function: dirIndex, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST}]},
-    });
-    new s3deploy.BucketDeployment(this, 'DeploySite', {sources: [s3deploy.Source.asset(here('../../site'))], destinationBucket: web, distribution: cdn, distributionPaths: ['/*'], prune: false});
-    new s3deploy.BucketDeployment(this, 'DeployApp', {
-      sources: [s3deploy.Source.asset(here('../../web/dist')), s3deploy.Source.jsonData('config.json', {apiUrl: api.apiEndpoint, clientId: client.userPoolClientId, region: this.region})],
-      destinationBucket: web, destinationKeyPrefix: 'app/', distribution: cdn, distributionPaths: ['/app/*'],
-    });
+    // The website and apps are served from GitHub Pages. Set AWS_HOSTING=1 to also serve them from S3 and CloudFront
+    // (a new AWS account must be verified by AWS Support before it can create CloudFront resources).
+    if (process.env.AWS_HOSTING === '1') {
+      const web = new s3.Bucket(this, 'Web', {blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, enforceSSL: true, removalPolicy: RemovalPolicy.DESTROY, autoDeleteObjects: true});
+      const dirIndex = new cloudfront.Function(this, 'DirIndex', {code: cloudfront.FunctionCode.fromInline("function handler(e){var r=e.request;if(r.uri.endsWith('/'))r.uri+='index.html';else if(!r.uri.includes('.'))r.uri+='/index.html';return r;}")});
+      const cdn = new cloudfront.Distribution(this, 'Cdn', {
+        defaultRootObject: 'index.html',
+        defaultBehavior: {origin: origins.S3BucketOrigin.withOriginAccessControl(web), viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS, functionAssociations: [{function: dirIndex, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST}]},
+      });
+      new s3deploy.BucketDeployment(this, 'DeploySite', {sources: [s3deploy.Source.asset(here('../../site'))], destinationBucket: web, distribution: cdn, distributionPaths: ['/*'], prune: false});
+      new s3deploy.BucketDeployment(this, 'DeployApp', {
+        sources: [s3deploy.Source.asset(here('../../web/dist')), s3deploy.Source.jsonData('config.json', {apiUrl: api.apiEndpoint, clientId: client.userPoolClientId, region: this.region})],
+        destinationBucket: web, destinationKeyPrefix: 'app/', distribution: cdn, distributionPaths: ['/app/*'],
+      });
 
-    new s3deploy.BucketDeployment(this, 'DeployMobileWeb', {
-      sources: [s3deploy.Source.asset(here('../../mobile/dist-web')), s3deploy.Source.jsonData('config.json', {apiUrl: api.apiEndpoint, clientId: client.userPoolClientId, region: this.region})],
-      destinationBucket: web, destinationKeyPrefix: 'm/', distribution: cdn, distributionPaths: ['/m/*'],
-    });
+      new s3deploy.BucketDeployment(this, 'DeployMobileWeb', {
+        sources: [s3deploy.Source.asset(here('../../mobile/dist-web')), s3deploy.Source.jsonData('config.json', {apiUrl: api.apiEndpoint, clientId: client.userPoolClientId, region: this.region})],
+        destinationBucket: web, destinationKeyPrefix: 'm/', distribution: cdn, distributionPaths: ['/m/*'],
+      });
 
-    new CfnOutput(this, 'WebsiteUrl', {value: 'https://' + cdn.distributionDomainName});
+      new CfnOutput(this, 'WebsiteUrl', {value: 'https://' + cdn.distributionDomainName});
+    }
     new CfnOutput(this, 'ApiUrl', {value: api.apiEndpoint});
     new CfnOutput(this, 'UserPoolId', {value: pool.userPoolId});
     new CfnOutput(this, 'UserPoolClientId', {value: client.userPoolClientId});

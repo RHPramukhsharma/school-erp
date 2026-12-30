@@ -5,7 +5,7 @@ export const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 export const uid = p => p + Math.random().toString(36).slice(2, 8).toUpperCase();
 export const ROLES = {group: 'Group admin', principal: 'Principal', teacher: 'Teacher', parent: 'Parent', student: 'Student'};
 export const seed = () => ({
-  school: {name: 'Campora Demo School', slug: 'demo', plan: 'campus-plus', brand: {on: false, short: 'CDS', color: '#0f766e', logo: ''}, levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
+  school: {name: 'Kalvio Demo School', slug: 'demo', plan: 'campus-plus', brand: {on: false, short: 'CDS', color: '#0f766e', logo: ''}, levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
   users: [
     {email: 'admin@gmail.com', role: 'group'}, {email: 'principal@gmail.com', role: 'principal'},
     {email: 'teacher@gmail.com', role: 'teacher', level: '5', section: 'A'},

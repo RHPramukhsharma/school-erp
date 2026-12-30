@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campora: one app for schools, colleges and universities</title>
-<meta name="claude:search" content="A product website for Campora, an ERP and learning app for schools, colleges and universities. A 3D scroll story follows a student through one school day, from waking up and the bus ride to class, homework and sleep, and shows what the app does at each step. Below it are how access works, features, bulk pricing with a cost calculator, progress so far, how it scales, a contact form and a choice between the web app and the Android app. Works like a SaaS landing page with an interactive 3D scene.">
+<title>Kalvio: one app for schools, colleges and universities</title>
+<meta name="claude:search" content="A product website for Kalvio, an ERP and learning app for schools, colleges and universities. A 3D scroll story follows a student through one school day, from waking up and the bus ride to class, homework and sleep, and shows what the app does at each step. Below it are how access works, features, bulk pricing with a cost calculator, progress so far, how it scales, a contact form and a choice between the web app and the Android app. Works like a SaaS landing page with an interactive 3D scene.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -147,7 +147,7 @@ footer{padding:28px clamp(16px,5vw,64px);font-size:14px;color:var(--mute);displa
 .sales:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 @media(max-width:860px){.hero2 .panel{grid-template-columns:minmax(0,1fr)}.start{justify-self:stretch;width:100%}}
 
-/* Campora refresh */
+/* Kalvio refresh */
 .btn.blue{background:#2337e0;color:#fff;box-shadow:0 14px 34px #2337e055}
 .btn.ghost{background:#ffffffb3;color:#0d1130;border:1px solid #d6dcfb;backdrop-filter:blur(8px)}
 .btn.ghost2{background:#fff;color:#0d1130;border:1px solid var(--line)}
@@ -239,7 +239,7 @@ body{background:linear-gradient(180deg,#dff1ff,#fff6df)}
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
-<header class="nav"><b><span class="mark">C</span>Campora</b>
+<header class="nav"><b><span class="mark">K</span>Kalvio</b>
 <a class="lnk hide-sm" href="#who">How it works</a><a class="lnk hide-sm" href="#features">Features</a><a class="lnk hide-sm" href="#brand">White label</a><a class="lnk hide-sm" href="#pricing">Pricing</a><button class="lnk hide-sm" type="button" data-open="contact">Contact</button>
 <a class="btn ghost sm" data-web href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Sign in</a><a class="btn primary sm" data-web data-signup href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Sign up</a></header>
 <nav class="progress" aria-hidden="true" id="dots"></nav>
@@ -348,7 +348,7 @@ body{background:linear-gradient(180deg,#dff1ff,#fff6df)}
     <div class="row"><button class="btn primary" type="button" data-open="apps">Get the app</button><button class="btn glass" type="button" data-open="contact">Contact us</button></div>
   </section></div>
   <footer class="foot">
-    <div class="foot-brand"><b><span class="mark">C</span>Campora</b><p>One app for schools, colleges and universities: admissions, fees, attendance, homework and verified certificates.</p></div>
+    <div class="foot-brand"><b><span class="mark">K</span>Kalvio</b><p>One app for schools, colleges and universities: admissions, fees, attendance, homework and verified certificates.</p></div>
     <div><h4>Product</h4><a href="#features">Features</a><a href="#brand">White label</a><a href="#pricing">Pricing</a><a data-web href="https://claude.ai/artifact/KLNs6Zhf5vFZ3kbnnoEzRA">Web app</a></div>
     <div><h4>Talk to us</h4><button class="flink" type="button" data-open="contact">Talk to sales</button><a href="mailto:demoerp@zohomail.in">demoerp@zohomail.in</a></div>
     <small>Sample story and characters. Prices are introductory and may change.</small>
@@ -494,7 +494,7 @@ document.getElementById('playBtn').addEventListener('click', () => {document.get
     if (!check(at)) return;
     if (at < steps.length - 1) {show(at + 1); return;}
     const body = `Institution: ${v('fOrg')}\nType: ${pick('fType')[0]}\nCity: ${v('fCity')}\nStudents: ${v('fStu')}\nCampuses: ${v('fCam') || 1}\n\nName: ${v('fName')}\nRole: ${v('fRole')}\nEmail: ${v('fMail')}\nPhone: ${v('fPhone')}\n\nWants to start with: ${pick('fNeed').join(', ') || 'Not sure yet'}\nStart: ${v('fWhen')}\n\n${v('fNote')}`;
-    location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('Campora enquiry from ' + v('fOrg')) + '&body=' + encodeURIComponent(body);
+    location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('Kalvio enquiry from ' + v('fOrg')) + '&body=' + encodeURIComponent(body);
     msg.textContent = 'Your email app should open with everything filled in. Press send there. If it doesn’t open, write to ' + CONTACT_EMAIL + '.';
   });
   document.querySelectorAll('[data-open="contact"]').forEach(b => b.addEventListener('click', () => show(0)));

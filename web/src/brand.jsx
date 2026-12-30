@@ -1,5 +1,5 @@
 // White label: a campus on the Campus Plus plan shows its own name, logo and colour.
-const PRODUCT = 'Campora';
+const PRODUCT = 'Kalvio';
 export {PRODUCT};
 const ok = c => /^#[0-9a-f]{6}$/i.test(c || '');
 export function applyBrand(b) {
@@ -16,7 +16,7 @@ export function applyBrand(b) {
 }
 export function Mark({b, big}) {
   if (b?.logo) return <img className={'mark logo' + (big ? ' big' : '')} src={b.logo} alt="" />;
-  const txt = b ? (b.short || b.name || '?').slice(0, 3) : 'C';
+  const txt = b ? (b.short || b.name || '?').slice(0, 3) : 'K';
   return <span className={'mark' + (big ? ' big' : '')} aria-hidden="true">{txt}</span>;
 }
 // Logo upload: PNG, JPG, WebP or SVG up to 200 KB, kept as a data URL.

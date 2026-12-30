@@ -1,4 +1,4 @@
-// Campora mobile app: for parents, students and people a campus gives access to.
+// Kalvio mobile app: for parents, students and people a campus gives access to.
 // White label: a campus on the Campus Plus plan shows its own name, logo and colour after sign-in.
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {StatusBar} from 'expo-status-bar';
@@ -84,7 +84,7 @@ export default function App() {
   return (
     <SafeAreaView style={s.app}>
       <StatusBar style="light" />
-      <View style={[s.top, {backgroundColor: C.brand}]}><View style={s.row}><View style={[s.row, {gap: 10, justifyContent: 'flex-start', flex: 1}]}>{wl && (wl.logo ? <Image source={{uri: wl.logo}} style={s.logo} accessibilityIgnoresInvertColors /> : <View style={s.logoMark}><Text style={[s.logoT, {color: C.brand}]}>{(wl.short || S.school.name).slice(0, 4)}</Text></View>)}<Text style={s.topSmall} numberOfLines={1}>{S.school.name}</Text></View>{user.role === 'parent' && <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => setTab('me')} style={s.meBtn}><Icon d={P.user} color={C.white} /></Pressable>}</View><Text style={s.topBig}>{tab === 'home' ? 'Hello' : (TITLES[tab] || 'Campora')}</Text></View>
+      <View style={[s.top, {backgroundColor: C.brand}]}><View style={s.row}><View style={[s.row, {gap: 10, justifyContent: 'flex-start', flex: 1}]}>{wl && (wl.logo ? <Image source={{uri: wl.logo}} style={s.logo} accessibilityIgnoresInvertColors /> : <View style={s.logoMark}><Text style={[s.logoT, {color: C.brand}]}>{(wl.short || S.school.name).slice(0, 4)}</Text></View>)}<Text style={s.topSmall} numberOfLines={1}>{S.school.name}</Text></View>{user.role === 'parent' && <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => setTab('me')} style={s.meBtn}><Icon d={P.user} color={C.white} /></Pressable>}</View><Text style={s.topBig}>{tab === 'home' ? 'Hello' : (TITLES[tab] || 'Kalvio')}</Text></View>
       <ScrollView contentContainerStyle={s.body}>
         {err ? <Card style={{borderColor: '#f5c2b8', backgroundColor: '#fff4f1'}}><Text style={{color: C.warn}}>{err}</Text></Card> : null}
         <Rise key={tab} style={{gap: 14}}><Screen {...props} go={setTab} signOut={() => {be.signOut(); setUser(null); setS(null);}} /></Rise>
@@ -118,7 +118,7 @@ function SignIn({be, onIn}) {
       <Spin style={[s.blob, {width: 280, height: 280, top: -100, right: -80, backgroundColor: 'rgba(255,255,255,.12)', borderRadius: 90}]} />
       <Spin style={[s.blob, {width: 200, height: 200, bottom: -70, left: -60, backgroundColor: 'rgba(255,200,61,.2)', borderRadius: 70}]} />
       <View style={[s.wrap, wide && {maxWidth: 520}]}>
-        <Rise><View style={[s.row, {gap: 10, justifyContent: 'flex-start'}]}><View style={s.mark}><Text style={s.markT}>C</Text></View><Text style={s.brandT}>Campora</Text></View></Rise>
+        <Rise><View style={[s.row, {gap: 10, justifyContent: 'flex-start'}]}><View style={s.mark}><Text style={s.markT}>K</Text></View><Text style={s.brandT}>Kalvio</Text></View></Rise>
         <Rise delay={90}><Text style={[s.heroT, {marginTop: 22}, wide && {fontSize: 46, lineHeight: 52}]}>Your child’s school day,{'\n'}<Text style={{color: C.sun}}>in your pocket.</Text></Text></Rise>
         <Rise delay={180}><Text style={[s.heroP, {marginTop: 10}]}>Homework, fees, attendance, the bus and certificates, from the school or college your child goes to.</Text></Rise>
         <View style={s.peek}>
@@ -153,8 +153,8 @@ function SignIn({be, onIn}) {
         {[[P.book, 'Homework', 'See today’s work and mark it done', '#e7f6fb', '#0e7490'], [P.wallet, 'Fees', 'Check what’s due and pay online', '#fff1e6', '#c2410c'], [P.check, 'Attendance', 'Know the moment your child is marked', '#e8f7ee', C.ok], [P.bus, 'School bus', 'An alert when it’s one stop away', '#fff8e1', '#a16207'], [P.cert, 'Certificates', 'Request a TC and download it signed', '#eef1ff', BASE]].map(([d, t, sub, bg, fg], i) =>
           <Rise key={t} delay={350 + i * 70}><View style={s.featRow}><View style={[s.featIc, {backgroundColor: bg}]}><Icon d={d} color={fg} /></View><View style={{flex: 1}}><Text style={s.strong}>{t}</Text><Text style={s.mute}>{sub}</Text></View></View></Rise>)}
       </View>}
-      <Text style={[s.mute, {textAlign: 'center', marginTop: 18}]}>School staff sign in on the Campora web app.</Text>
-      <Pressable accessibilityRole="link" onPress={() => Linking.openURL('mailto:demoerp@zohomail.in?subject=' + encodeURIComponent('Help with the Campora app'))}><Text style={{textAlign: 'center', marginTop: 8, color: BASE, fontWeight: '700'}}>Need help? demoerp@zohomail.in</Text></Pressable>
+      <Text style={[s.mute, {textAlign: 'center', marginTop: 18}]}>School staff sign in on the Kalvio web app.</Text>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL('mailto:demoerp@zohomail.in?subject=' + encodeURIComponent('Help with the Kalvio app'))}><Text style={{textAlign: 'center', marginTop: 8, color: BASE, fontWeight: '700'}}>Need help? demoerp@zohomail.in</Text></Pressable>
     </Rise>
   );
   return (

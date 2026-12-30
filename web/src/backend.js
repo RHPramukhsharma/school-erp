@@ -82,7 +82,7 @@ function demoBackend() {
     async declineDoc(id) {S.docs.find(x => x.id === id).status = 'Declined'; save();},
     async saveSchool(sc) {S.school = sc; save();},
     async brand() {
-      // The sign-in page shows Campora, unless the address names a campus that has white label turned on.
+      // The sign-in page shows Kalvio, unless the address names a campus that has white label turned on.
       const q = campusParam(); if (!q) return null;
       const sc = [sample, ...campuses].map(c => c.school).find(x => x.slug === q);
       return sc && sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null;
@@ -130,7 +130,7 @@ function liveBackend({apiUrl, clientId, region = 'ap-south-1'}) {
       if (!r.ok) throw new Error(j.error || 'Sign-up did not go through. Try again.');
       if (j.pay) {
         await new Promise((ok, no) => {if (window.Razorpay) return ok(); const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = () => no(new Error('The payment page could not load. Your campus is set up on a free trial.')); document.head.appendChild(s);});
-        try {await new Promise((ok, no) => new window.Razorpay({key: j.pay.keyId, order_id: j.pay.orderId, amount: j.pay.amount * 100, currency: 'INR', name: 'Campora plan', prefill: {email: j.admin}, handler: ok, modal: {ondismiss: () => no(new Error('cancelled'))}}).open()); j.paid = true;}
+        try {await new Promise((ok, no) => new window.Razorpay({key: j.pay.keyId, order_id: j.pay.orderId, amount: j.pay.amount * 100, currency: 'INR', name: 'Kalvio plan', prefill: {email: j.admin}, handler: ok, modal: {ondismiss: () => no(new Error('cancelled'))}}).open()); j.paid = true;}
         catch (e) {j.paid = false;}
       }
       return j;

@@ -16,7 +16,7 @@ export const MODULES = [
 let roleNames = {};
 export const setRoleNames = r => {roleNames = r || {};};
 export const roleName = r => roleNames[r] || ROLES[r] || r;
-// Campora's own price: per student a year by size, white label extra, a one-time setup fee, plus 18% GST.
+// Kalvio's own price: per student a year by size, white label extra, a one-time setup fee, plus 18% GST.
 const TIERS = [[500, 250], [2000, 210], [10000, 170], [Infinity, 130]];
 export function quote(size, plan) {
   const n = Math.max(1, Math.round(Number(size) || 1)), rate = TIERS.find(t => n <= t[0])[1];
@@ -25,7 +25,7 @@ export function quote(size, plan) {
 }
 export const slugify = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'campus';
 export const seed = () => ({
-  school: {name: 'Campora Demo School', slug: 'demo', type: 'School', city: 'Mysuru', size: 600, plan: 'campus-plus', status: 'active', brand: {on: false, short: 'CDS', color: '#0f766e', logo: ''}, modules: MODULES.map(m => m.k), roles: ROLE_KEYS.slice(), roleNames: {}, levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
+  school: {name: 'Kalvio Demo School', slug: 'demo', type: 'School', city: 'Mysuru', size: 600, plan: 'campus-plus', status: 'active', brand: {on: false, short: 'CDS', color: '#0f766e', logo: ''}, modules: MODULES.map(m => m.k), roles: ROLE_KEYS.slice(), roleNames: {}, levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
   users: [
     {email: 'admin@gmail.com', role: 'group'}, {email: 'principal@gmail.com', role: 'principal'},
     {email: 'teacher@gmail.com', role: 'teacher', level: '5', section: 'A'},

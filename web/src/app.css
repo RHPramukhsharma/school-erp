@@ -64,7 +64,7 @@ body{font-family:var(--font-family-body,Figtree,system-ui,sans-serif)}
 .pv-chip{font-size:14px;padding:6px 10px;border-radius:999px;background:color-mix(in oklch,var(--pv) 14%,Canvas);color:var(--pv);font-weight:600}
 .pv-btn{font-size:14px;font-weight:700;padding:8px 14px;border-radius:10px;background:var(--pv);color:#fff}
 
-/* Campora look: brand drives Astryx primary buttons too */
+/* Kalvio look: brand drives Astryx primary buttons too */
 html[data-astryx-theme],html [data-astryx-theme]{--color-background-inverted:var(--brand)!important;--color-background-body:light-dark(#f4f6fb,#13151d)!important}
 .login{background:color-mix(in srgb,var(--brand) 6%,#f7f8fc)}
 .login .panel{background:radial-gradient(55% 45% at 85% 5%,color-mix(in srgb,var(--brand) 30%,#fff) 0,transparent 70%),radial-gradient(40% 40% at 0% 100%,color-mix(in srgb,var(--brand) 16%,#fff) 0,transparent 70%),linear-gradient(165deg,#fff,color-mix(in srgb,var(--brand) 7%,#fff))!important}

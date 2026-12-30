@@ -8,7 +8,7 @@ const STAFF = ['group', 'principal'];
 // Modules a campus can switch on or off, and the roles whose names it can change.
 const MODULES = ['enq', 'adm', 'stu', 'fee', 'att', 'hw', 'docs', 'bus', 'tt', 'res', 'notice'];
 const TYPES = ['School', 'College', 'University', 'Coaching institute', 'Other'];
-// Campora's own price: per student a year by size, white label extra, a one-time setup fee, plus 18% GST.
+// Kalvio's own price: per student a year by size, white label extra, a one-time setup fee, plus 18% GST.
 const TIERS = [[500, 250], [2000, 210], [10000, 170], [Infinity, 130]];
 export function quote(size, plan) {
   const n = Math.max(1, Math.round(Number(size) || 1)), rate = TIERS.find(t => n <= t[0])[1];

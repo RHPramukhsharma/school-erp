@@ -251,7 +251,7 @@ function SignUp({be, onDone, onSignIn}) {
       </VStack>}
       {step === 4 && <VStack gap={4}>
         <div className="plans">
-          {[['standard', 'Standard', 'Everything you picked, in Campora’s look'], ['campus-plus', 'Campus Plus', 'Adds white label: your name, logo and colour']].map(([k, t, d]) =>
+          {[['standard', 'Standard', 'Everything you picked, in Kalvio’s look'], ['campus-plus', 'Campus Plus', 'Adds white label: your name, logo and colour']].map(([k, t, d]) =>
             <button key={k} type="button" className="plan" aria-pressed={f.plan === k} onClick={() => set('plan', k)}><b>{t}</b><small>{d}</small><em>{rs(quote(f.size, k).year)} a year</em></button>)}
         </div>
         <div className="bill">

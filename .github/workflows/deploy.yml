@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       AWS_REGION: ap-south-1
-      # Sign-in codes come from Campora's own domain, verified in SES (Mumbai).
+      # Sign-in codes come from Kalvio's own domain, verified in SES (Mumbai).
       SES_FROM: no-reply@campora.co.in
       SES_DOMAIN: campora.co.in
       RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}

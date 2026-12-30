@@ -21,8 +21,8 @@ jobs:
           cp site/index.html _site/
           cp -r web/dist/. _site/app/
           cp -r mobile/dist-web/. _site/m/
-          echo '{}' > _site/app/config.json
-          echo '{}' > _site/m/config.json
+          echo '{"apiUrl":"https://i6icuuqep8.execute-api.ap-south-1.amazonaws.com","clientId":"4fr2f94jlmlqttecnti8qga8tb","region":"ap-south-1"}' > _site/app/config.json
+          echo '{"apiUrl":"https://i6icuuqep8.execute-api.ap-south-1.amazonaws.com","clientId":"4fr2f94jlmlqttecnti8qga8tb","region":"ap-south-1"}' > _site/m/config.json
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with: {path: _site}

@@ -9,6 +9,7 @@ const store2 = typeof sessionStorage !== 'undefined' ? sessionStorage : {getItem
 
 // Live when the build carries the server's address (app.json extra), or the web build finds config.json.
 export async function pickBackend() {
+  if (typeof window !== 'undefined' && window.location && new URLSearchParams(window.location.search).has('demo')) return demoBackend();
   const extra = Constants.expoConfig?.extra || {};
   if (extra.apiUrl && extra.clientId) return liveBackend(extra);
   if (typeof window !== 'undefined' && window.location) {

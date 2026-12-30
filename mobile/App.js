@@ -144,6 +144,7 @@ function SignIn({be, onIn}) {
           <Btn label="Send a new code" kind="ghost" onPress={() => send()} />
         </Rise>}
         {err ? <View style={s.errBox}><Text style={{color: '#9f1d14'}}>{err}</Text></View> : null}
+        {be.mode === 'live' && !pending && Platform.OS === 'web' && <Pressable onPress={() => {window.location.search = '?demo=1';}} style={{marginTop: 16}}><Text style={[s.mute, {textDecorationLine: 'underline'}]}>Just looking? Open the demo with sample data</Text></Pressable>}
         {be.mode === 'demo' && !pending && <View style={{marginTop: 18, gap: 8}}><Text style={s.mute}>Try a sample account</Text>
           {be.sampleUsers().filter(u => FAMILY.includes(u.role)).map(u => <Pressable key={u.email} accessibilityRole="button" onPress={() => {setEmail(u.email); send(u.email);}} style={({pressed}) => [s.sample, pressed && {transform: [{scale: .98}], borderColor: C.brand}]}><Text style={{fontWeight: '700', color: C.ink}}>{roleName[u.role]}</Text><Text style={{color: C.mute}}>{u.email}</Text></Pressable>)}</View>}
       </View>

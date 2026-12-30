@@ -7,6 +7,8 @@ const loadCampuses = () => {try {return JSON.parse(localStorage.getItem(CKEY)) |
 const campusParam = () => new URLSearchParams(location.search).get('campus') || '';
 
 export async function pickBackend() {
+  // ?demo=1 opens the sample campus in this browser, even when the live server is set up.
+  if (new URLSearchParams(location.search).has('demo')) return demoBackend();
   try {
     const r = await fetch('config.json', {cache: 'no-store'});
     if (r.ok) {const c = await r.json(); if (c.apiUrl && c.clientId) return liveBackend(c);}

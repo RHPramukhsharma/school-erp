@@ -160,6 +160,7 @@ function Login({be, onIn, onVerify}) {
             {!b && !pending && <Text type="supporting" display="block">New to {PRODUCT}? <button type="button" className="inlink btnlink" onClick={() => setMode('up')}>Set up your campus</button> in a few minutes.</Text>}
             {be.mode === 'demo' && !pending && !done && <div className="samples"><Text type="supporting" display="block">Or look around the demo campus</Text>
               <div className="chips">{be.sampleUsers().filter(u => ['group', 'principal', 'teacher'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}><b>{ROLES[u.role]}</b><span>{u.email}</span></button>)}</div></div>}
+            {be.mode === 'live' && !pending && !b && <Text type="supporting" display="block">Just looking? <a className="inlink" href="?demo=1">Open the demo campus</a> with sample data.</Text>}
             <div className="rule" />
             <Button label="Verify a certificate" variant="secondary" icon={<IShield />} onClick={onVerify} />
             <Text type="supporting" display="block">Parents and students sign in on the {PRODUCT} mobile app. Trouble signing in? <a className="inlink" href={helpLink(null)}>Email {HELP_EMAIL}</a></Text>

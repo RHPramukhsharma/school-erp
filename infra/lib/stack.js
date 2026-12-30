@@ -29,7 +29,7 @@ export class SchoolErpStack extends Stack {
       signInPolicy: {allowedFirstAuthFactors: {password: true, emailOtp: true}},
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY, removalPolicy: RemovalPolicy.RETAIN,
       // Email codes go out through Amazon SES from a sender address verified in your AWS account.
-      ...(process.env.SES_FROM ? {email: cognito.UserPoolEmail.withSES({fromEmail: process.env.SES_FROM, fromName: 'Campora', sesRegion: 'ap-south-1'})} : {}),
+      ...(process.env.SES_FROM ? {email: cognito.UserPoolEmail.withSES({fromEmail: process.env.SES_FROM, fromName: 'Campora', sesRegion: 'ap-south-1', ...(process.env.SES_DOMAIN ? {sesVerifiedDomain: process.env.SES_DOMAIN} : {})})} : {}),
     });
     const client = pool.addClient('App', {authFlows: {user: true}, generateSecret: false, accessTokenValidity: Duration.hours(8), idTokenValidity: Duration.hours(8)});
     // Certificate signing key. The private half never leaves KMS.

@@ -56,7 +56,7 @@ export const ROUTE = {
     {name: 'Metro Station', x: 170, y: 226, mins: 12},
     {name: 'Saraswathi Park', x: 214, y: 160, mins: 19},
     {name: 'Your stop', x: 280, y: 118, mins: 27, home: true},
-    {name: 'Sample Vidya School', x: 326, y: 48, mins: 36, school: true},
+    {name: 'Campora Demo School', x: 326, y: 48, mins: 36, school: true},
   ],
   path: [[34, 262], [60, 240], [92, 214], [130, 232], [170, 226], [196, 196], [214, 160], [248, 140], [280, 118], [300, 86], [326, 48]],
 };

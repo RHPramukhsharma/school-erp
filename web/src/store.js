@@ -1,11 +1,31 @@
 // Sample data, saved in this browser only. The live version keeps it on the school's server.
-const KEY = 'serp-v5';
+const KEY = 'serp-v6';
 export const today = () => {const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');};
 export const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 export const uid = p => p + Math.random().toString(36).slice(2, 8).toUpperCase();
-export const ROLES = {group: 'Group admin', principal: 'Principal', teacher: 'Teacher', parent: 'Parent', student: 'Student'};
+export const ROLES = {group: 'Group admin', principal: 'Principal', teacher: 'Teacher', parent: 'Parent', student: 'Student', driver: 'Bus driver'};
+export const ROLE_KEYS = Object.keys(ROLES);
+// Modules a campus picks at sign-up and can change later in Settings.
+export const MODULES = [
+  {k: 'enq', t: 'Enquiries', d: 'Families who ask about admission'}, {k: 'adm', t: 'Admissions', d: 'Applications to joining'},
+  {k: 'stu', t: 'Students', d: 'Records, IDs and classes'}, {k: 'fee', t: 'Fees', d: 'Dues, receipts, online payment'},
+  {k: 'att', t: 'Attendance', d: 'Daily marks, parents told'}, {k: 'hw', t: 'Homework and learning', d: 'Homework, notes, quizzes'},
+  {k: 'docs', t: 'TC and certificates', d: 'Signed digitally, QR checked'}, {k: 'bus', t: 'Bus tracking', d: 'Live bus, 15-minute alerts'},
+  {k: 'tt', t: 'Timetable', d: 'Periods for every class'}, {k: 'res', t: 'Exam results', d: 'Marks and report cards'},
+  {k: 'notice', t: 'Notices', d: 'Circulars to parents and staff'}];
+let roleNames = {};
+export const setRoleNames = r => {roleNames = r || {};};
+export const roleName = r => roleNames[r] || ROLES[r] || r;
+// Campora's own price: per student a year by size, white label extra, a one-time setup fee, plus 18% GST.
+const TIERS = [[500, 250], [2000, 210], [10000, 170], [Infinity, 130]];
+export function quote(size, plan) {
+  const n = Math.max(1, Math.round(Number(size) || 1)), rate = TIERS.find(t => n <= t[0])[1];
+  const year = n * rate + (plan === 'campus-plus' ? 30000 : 0), setup = 10000, gst = Math.round((year + setup) * 0.18);
+  return {students: n, rate, year, setup, gst, total: year + setup + gst};
+}
+export const slugify = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'campus';
 export const seed = () => ({
-  school: {name: 'Sample Vidya School', slug: 'sample-vidya', plan: 'campus-plus', brand: {on: true, short: 'SVS', color: '#0f766e', logo: ''}, levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
+  school: {name: 'Campora Demo School', slug: 'demo', type: 'School', city: 'Mysuru', size: 600, plan: 'campus-plus', status: 'active', brand: {on: false, short: 'CDS', color: '#0f766e', logo: ''}, modules: MODULES.map(m => m.k), roles: ROLE_KEYS.slice(), roleNames: {}, levelWord: 'Class', levels: ['LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], sections: ['A', 'B']},
   users: [
     {email: 'admin@gmail.com', role: 'group'}, {email: 'principal@gmail.com', role: 'principal'},
     {email: 'teacher@gmail.com', role: 'teacher', level: '5', section: 'A'},

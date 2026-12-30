@@ -144,3 +144,30 @@ test('bus: driver shares location, parents get started and 15-minute alerts once
   assert.equal(view.status, 200); assert.equal(view.body.children[0].stop, 'Home stop'); assert.ok(view.body.children[0].eta <= 15);
   assert.equal((await s.call('kid@x.in', 'GET', '/bus/R4')).status, 403);
 });
+
+test('a new campus signs up, its admin can sign in, and settings keep modules and role names', async () => {
+  const {deps: d, secret} = setup();
+  const r = await handle({method: 'POST', path: '/signup', body: {campus: {name: 'Green Valley College', type: 'College', city: 'Mysuru', size: 900, levelWord: 'Semester', levels: ['1', '2'], modules: ['fee', 'att', 'nope'], roleNames: {principal: 'Dean'}}, admin: {name: 'Asha', email: 'Asha@GV.in'}}}, d);
+  assert.equal(r.status, 201); assert.equal(r.body.slug, 'green-valley-college');
+  const me = await handle({method: 'GET', path: '/me', email: 'asha@gv.in'}, d);
+  assert.equal(me.status, 200); assert.equal(me.body.me.role, 'group');
+  assert.deepEqual(me.body.school.modules, ['fee', 'att']); assert.equal(me.body.school.roleNames.principal, 'Dean'); assert.equal(me.body.school.status, 'trial');
+  assert.equal((await handle({method: 'POST', path: '/signup', body: {campus: {name: 'Green Valley College'}, admin: {email: 'asha@gv.in'}}}, d)).status, 409);
+  const two = await handle({method: 'POST', path: '/signup', body: {campus: {name: 'Green Valley College'}, admin: {email: 'other@gv.in'}}}, d);
+  assert.equal(two.body.slug, 'green-valley-college-2');
+  assert.equal((await handle({method: 'POST', path: '/signup', body: {website: 'x', campus: {name: 'Bot'}, admin: {email: 'b@b.in'}}}, d)).status, 400);
+  const put = await handle({method: 'PUT', path: '/school', email: 'asha@gv.in', body: {...me.body.school, modules: ['hw'], roleNames: {teacher: 'Faculty'}}}, d);
+  assert.deepEqual(put.body.modules, ['hw']); assert.equal(put.body.roleNames.teacher, 'Faculty');
+});
+
+test('a campus can pay at sign-up, and the payment turns the trial into an active plan', async () => {
+  const {deps: d, secret, store} = setup();
+  const r = await handle({method: 'POST', path: '/signup', body: {plan: 'campus-plus', pay: 'now', campus: {name: 'Hill View School', size: 400}, admin: {email: 'hv@x.in'}}}, d);
+  assert.equal(r.status, 201); assert.equal(r.body.price.year, 400 * 250 + 30000); assert.equal(r.body.pay.orderId, 'order_1');
+  assert.equal(r.body.price.total, r.body.price.year + 10000 + Math.round((r.body.price.year + 10000) * 0.18));
+  const raw = JSON.stringify({event: 'payment.captured', payload: {payment: {entity: {id: 'pay_9', order_id: 'order_1'}}}});
+  const sig = createHmac('sha256', secret).update(raw).digest('hex');
+  assert.equal((await handle({method: 'POST', path: '/payments/webhook', rawBody: raw, headers: {'x-razorpay-signature': sig}}, d)).status, 200);
+  const me = await handle({method: 'GET', path: '/me', email: 'hv@x.in'}, d);
+  assert.equal(me.body.school.status, 'active'); assert.equal(me.body.school.plan, 'campus-plus'); assert.ok(me.body.school.paidUntil);
+});

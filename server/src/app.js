@@ -5,6 +5,19 @@ const STAGES = ['New', 'Called', 'Visited', 'Applied', 'Admitted', 'Closed'];
 const DOC_TYPES = ['Transfer certificate', 'Bonafide certificate', 'Study certificate', 'Character certificate'];
 const ROLES = ['group', 'principal', 'teacher', 'parent', 'student', 'driver'];
 const STAFF = ['group', 'principal'];
+// Modules a campus can switch on or off, and the roles whose names it can change.
+const MODULES = ['enq', 'adm', 'stu', 'fee', 'att', 'hw', 'docs', 'bus', 'tt', 'res', 'notice'];
+const TYPES = ['School', 'College', 'University', 'Coaching institute', 'Other'];
+// Campora's own price: per student a year by size, white label extra, a one-time setup fee, plus 18% GST.
+const TIERS = [[500, 250], [2000, 210], [10000, 170], [Infinity, 130]];
+export function quote(size, plan) {
+  const n = Math.max(1, Math.round(Number(size) || 1)), rate = TIERS.find(t => n <= t[0])[1];
+  const year = n * rate + (plan === 'campus-plus' ? 30000 : 0), setup = 10000, gst = Math.round((year + setup) * 0.18);
+  return {students: n, rate, year, setup, gst, total: year + setup + gst};
+}
+const cleanModules = v => Array.isArray(v) ? MODULES.filter(m => v.includes(m)) : MODULES.slice();
+const cleanRoleNames = v => Object.fromEntries(ROLES.filter(r => v && typeof v[r] === 'string' && v[r].trim()).map(r => [r, v[r].trim().slice(0, 30)]));
+const cleanRoles = v => Array.isArray(v) ? ROLES.filter(r => r === 'group' || v.includes(r)) : ROLES.slice();
 
 class HttpError extends Error {constructor(status, msg) {super(msg); this.status = status;}}
 const fail = (s, m) => {throw new HttpError(s, m);};
@@ -56,13 +69,56 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
     if (!sc || sc.plan !== 'campus-plus' || !sc.brand?.on) return {status: 404, body: {}};
     return {status: 200, body: {name: sc.name, short: sc.brand.short || '', color: sc.brand.color, logo: sc.brand.logo || ''}};
   }
+  if (is('POST', 'signup')) {
+    // A new campus signs itself up: the campus record and its first admin are created, then the admin signs in with an email code.
+    if (str(body.website)) fail(400, 'Something went wrong'); // a hidden field that only bots fill in
+    const c = body.campus || {}, a = body.admin || {};
+    const name = str(c.name, 120), aemail = str(a.email, 200).toLowerCase();
+    if (!name) fail(400, 'Enter the institution’s name');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(aemail)) fail(400, 'Enter a valid work email');
+    if (await store.getUser(aemail)) fail(409, 'This email already has an account. Sign in instead.');
+    const levelWord = str(c.levelWord, 30) || 'Class';
+    const base = (str(c.slug, 40) || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'campus';
+    let slug = base, n = 1;
+    while (await store.getSlug(slug)) slug = base + '-' + (++n);
+    const sid = id('SCH', now);
+    const school = {id: sid, name, slug, plan: 'standard', status: 'trial', createdAt: day(now),
+      type: TYPES.includes(c.type) ? c.type : 'School', city: str(c.city, 60), size: Math.max(0, Math.min(200000, Math.round(Number(c.size) || 0))),
+      board: str(c.board, 40), levelWord,
+      levels: (c.levels || []).map(x => str(x, 30)).filter(Boolean).slice(0, 40),
+      sections: (c.sections || []).map(x => str(x, 10)).filter(Boolean).slice(0, 26),
+      modules: cleanModules(c.modules), roles: cleanRoles(c.roles), roleNames: cleanRoleNames(c.roleNames),
+      contact: {name: str(a.name, 100), phone: str(a.phone, 20)}, brand: {on: false},
+      trialEnds: day(() => now() + 30 * 86400000)};
+    school.plan = body.plan === 'campus-plus' ? 'campus-plus' : 'standard';
+    const price = quote(school.size, school.plan);
+    if (!school.levels.length) school.levels = ['1', '2', '3', '4', '5'];
+    if (!school.sections.length) school.sections = ['A'];
+    await store.putSchool(school);
+    await store.putSlug({slug, schoolId: sid});
+    await users.create(aemail);
+    await store.putUser({email: aemail, role: 'group', schoolIds: [sid], name: school.contact.name});
+    if (notify) await notify([{to: 'campora-team', kind: 'campus-signup', school: name, city: school.city, size: school.size, plan: school.plan, admin: aemail}]);
+    let pay = null;
+    if (body.pay === 'now') {
+      if (!payments) fail(503, 'Online payment is not set up yet. Start the free trial instead.');
+      const order = await payments.createOrder({amountPaise: price.total * 100, receipt: sid});
+      await store.putOrder({orderId: order.id, schoolId: sid, kind: 'subscription', amt: price.total, status: 'Created', by: aemail});
+      pay = {orderId: order.id, keyId: payments.keyId, amount: price.total};
+    }
+    return {status: 201, body: {slug, school: name, admin: aemail, plan: school.plan, price, trialEnds: school.trialEnds, pay}};
+  }
   if (is('POST', 'payments', 'webhook')) {
     if (!payments) fail(404, 'Payments are not set up');
     const evt = payments.readWebhook(req.rawBody, req.headers || {});
     if (!evt) fail(400, 'Bad signature');
     if (evt.captured) {
       const order = await store.getOrder(evt.orderId);
-      if (order && order.status !== 'Paid') {
+      if (order && order.status !== 'Paid' && order.kind === 'subscription') {
+        const sc = await store.getSchool(order.schoolId);
+        if (sc) await store.putSchool({...sc, status: 'active', paidUntil: day(() => now() + 365 * 86400000)});
+        await store.putOrder({...order, status: 'Paid', paymentId: evt.paymentId});
+      } else if (order && order.status !== 'Paid') {
         await store.applyPayment(order.schoolId, order.studentId, {id: evt.paymentId, amt: order.amt, date: day(now), mode: 'Online', ref: evt.paymentId, orderId: evt.orderId});
         await store.putOrder({...order, status: 'Paid', paymentId: evt.paymentId});
       }
@@ -92,6 +148,11 @@ async function route(req, {store, signer, users, payments, notify, now = Date.no
     const next = {...school, name: str(body.name, 120) || school.name, levelWord,
       levels: (body.levels || []).map(x => str(x, 30)).filter(Boolean).slice(0, 40),
       sections: (body.sections || []).map(x => str(x, 10)).filter(Boolean).slice(0, 26)};
+    if (body.modules) next.modules = cleanModules(body.modules);
+    if (body.roles) next.roles = cleanRoles(body.roles);
+    if (body.roleNames) next.roleNames = cleanRoleNames(body.roleNames);
+    if (body.city !== undefined) next.city = str(body.city, 60);
+    if (TYPES.includes(body.type)) next.type = body.type;
     if (body.brand) {
       const b = body.brand, logo = typeof b.logo === 'string' ? b.logo : '';
       if (b.color && !/^#[0-9a-f]{6}$/i.test(b.color)) fail(400, 'Colour must look like #1a2b3c');

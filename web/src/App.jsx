@@ -6,7 +6,7 @@ import {
 } from '@astryxdesign/core';
 import {PRODUCT, applyBrand, Mark, readLogo} from './brand.jsx';
 import {IGrid, IInbox, IUserPlus, IUsers, IWallet, ICheck, ICert, IGear, IShield, IHome, IBook} from './icons.jsx';
-import {today, rs, ROLES} from './store.js';
+import {today, rs, ROLES, ROLE_KEYS, MODULES, quote, roleName, setRoleNames} from './store.js';
 import {pickBackend} from './backend.js';
 
 const T = {dash: 'Overview', enq: 'Enquiries', adm: 'Admissions', stu: 'Students', fee: 'Fees', att: 'Attendance', hw: 'Homework', docs: 'TC and certificates', set: 'Settings', ver: 'Verify a certificate', child: 'My child'};
@@ -36,18 +36,19 @@ export default function App() {
   const t = k => T[k] || k;
   useEffect(() => {pickBackend().then(async b => {setBe(b); if (b.mode === 'demo') setS(await b.load()); else {const u = await b.resume(); if (u && ['group', 'principal', 'teacher'].includes(u.role)) {setS(await b.load()); setUser(u); setView(MENU[u.role][0]);}}});}, []);
   // Run a change, then reload what the screen shows. Errors appear in a banner.
-  useEffect(() => {if (S) {const sc = S.school; applyBrand(sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null);}}, [S]);
+  useEffect(() => {if (S) {const sc = S.school; setRoleNames(sc.roleNames); applyBrand(sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null);}}, [S]);
   const act = async fn => {setErr(''); try {await fn(be); setS(await be.load());} catch (e) {setErr(e.message || 'Something went wrong');}};
   if (!be || (be.mode === 'demo' && !S)) return <div className="page" style={{padding: 32}}><Text>Loading…</Text></div>;
   const signIn = async u => {setS(await be.load()); setUser(u); setView(MENU[u.role][0]);};
   if (!user && view !== 'ver') return <Login be={be} onIn={signIn} onVerify={() => setView('ver')} />;
-  const items = user ? MENU[user.role] : ['ver'];
+  const mods = S?.school?.modules;
+  const items = user ? MENU[user.role].filter(k => !mods || !MODULES.some(m => m.k === k) || mods.includes(k)) : ['ver'];
   const props = {S: S || {school: {name: PRODUCT, levelWord: 'Class', levels: [], sections: []}, students: [], enquiries: [], docs: [], pays: [], att: {}, homework: []}, act, be, user, t, go: k => {setErr(''); setView(k);}};
   const Page = {dash: Dash, enq: Enq, adm: Adm, stu: Stu, fee: Fee, att: Att, hw: Homework, docs: Docs, set: Settings, ver: Verify, child: Child}[view] || Dash;
   const sc = props.S.school;
   const wl = sc.plan === 'campus-plus' && sc.brand?.on ? {name: sc.name, ...sc.brand} : null;
   const side = (
-    <SideNav header={<div className="brand"><Mark b={wl || {short: sc.name.slice(0, 1)}} /><div><Text type="label" display="block">{sc.name}</Text><Text type="supporting" display="block">{user ? ROLES[user.role] : 'Certificate check'}</Text></div></div>}>
+    <SideNav header={<div className="brand"><Mark b={wl || {short: sc.name.slice(0, 1)}} /><div><Text type="label" display="block">{sc.name}</Text><Text type="supporting" display="block">{user ? roleName(user.role) : 'Certificate check'}</Text></div></div>}>
       <SideNavSection title="Menu">
         {items.map(k => <SideNavItem key={k} label={t(k)} icon={ICONS[k]} isSelected={k === view} onClick={() => {setErr(''); setView(k);}} />)}
       </SideNavSection>
@@ -67,7 +68,7 @@ export default function App() {
 
 
 const HELP_EMAIL = 'demoerp@zohomail.in';
-const helpLink = (user, school) => 'mailto:' + HELP_EMAIL + '?subject=' + encodeURIComponent('Help with ' + PRODUCT + (school ? ' at ' + school : '')) + '&body=' + encodeURIComponent('What happened:\n\n\nSigned in as: ' + (user ? user.email + ' (' + ROLES[user.role] + ')' : 'not signed in') + '\nPage: ' + location.href);
+const helpLink = (user, school) => 'mailto:' + HELP_EMAIL + '?subject=' + encodeURIComponent('Help with ' + PRODUCT + (school ? ' at ' + school : '')) + '&body=' + encodeURIComponent('What happened:\n\n\nSigned in as: ' + (user ? user.email + ' (' + roleName(user.role) + ')' : 'not signed in') + '\nPage: ' + location.href);
 function Topbar({user, onOut}) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -77,10 +78,10 @@ function Topbar({user, onOut}) {
     <div className="topbar">
       <div className="prof" ref={ref}>
         <button type="button" className="prof-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className="avatar" aria-hidden="true">{ini}</span><span className="prof-t"><b>{ROLES[user.role]}</b><small>{user.email}</small></span><span className="chev" aria-hidden="true">▾</span>
+          <span className="avatar" aria-hidden="true">{ini}</span><span className="prof-t"><b>{roleName(user.role)}</b><small>{user.email}</small></span><span className="chev" aria-hidden="true">▾</span>
         </button>
         {open && <div className="prof-menu" role="menu">
-          <div className="prof-head"><span className="avatar big" aria-hidden="true">{ini}</span><div><b>{user.email}</b><small>{ROLES[user.role]}</small></div></div>
+          <div className="prof-head"><span className="avatar big" aria-hidden="true">{ini}</span><div><b>{user.email}</b><small>{roleName(user.role)}</small></div></div>
           <a role="menuitem" className="prof-item" href={helpLink(user)}>Help and support</a>
           <button role="menuitem" type="button" className="prof-item danger" onClick={onOut}>Sign out</button>
         </div>}
@@ -94,11 +95,13 @@ function HelpButton({user, school}) {
 
 function Login({be, onIn, onVerify}) {
   const [b, setB] = useState(null);
+  const [mode, setMode] = useState(() => new URLSearchParams(location.search).has('signup') ? 'up' : 'in');
   useEffect(() => {be.brand().then(x => {setB(x); applyBrand(x);});}, [be]);
   const [email, setEmail] = useState('');
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
+  const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
   const send = async (e = email) => {
     setErr(''); setCode(''); setBusy(true);
@@ -113,17 +116,20 @@ function Login({be, onIn, onVerify}) {
     } catch (x) {setErr(x.message);} finally {setBusy(false);}
   };
   const name = b ? b.name : PRODUCT;
+  const finished = r => {setDone(r); setEmail(r.admin); setPending(null); setMode('in');};
   return (
     <div className="auth">
       <aside className="auth-side">
         <div className="auth-grid" aria-hidden="true" />
         <div className="auth-top"><Mark b={b} big /><span>{name}</span></div>
         <div className="auth-copy">
-          <h1>{b ? <>Welcome to<br />{b.name}</> : <>Run your campus,<br />all in one place.</>}</h1>
-          <p>{b ? 'The office and staff portal for admissions, fees, attendance, homework and verified certificates.' : 'Admissions, fees, attendance, homework and verified certificates for schools, colleges and universities.'}</p>
+          <h1>Welcome to<br />{name}</h1>
+          <p>{b ? 'The office and staff portal for admissions, fees, attendance, homework and verified certificates.' : 'One app for schools, colleges and universities, from the first enquiry to the transfer certificate.'}</p>
           <ul className="auth-points">
-            <li><span><IWallet /></span>Fees and receipts in one place</li>
+            <li><span><IInbox /></span>Enquiries and admissions in one pipeline</li>
+            <li><span><IWallet /></span>Fees, receipts and online payment</li>
             <li><span><ICheck /></span>Attendance in a few taps, parents told at once</li>
+            <li><span><IBook /></span>Homework, notes and quizzes for every class</li>
             <li><span><ICert /></span>TCs signed digitally, checked by QR</li>
           </ul>
         </div>
@@ -134,27 +140,136 @@ function Login({be, onIn, onVerify}) {
         </div>
       </aside>
       <main className="auth-main">
-        <section className="form-card">
-          <VStack gap={5}>
+        <section className={'form-card' + (mode === 'up' ? ' wide' : '')}>
+          {!b && <div className="authtabs" role="tablist">
+            <button type="button" role="tab" aria-selected={mode === 'in'} onClick={() => {setMode('in'); setErr('');}}>Sign in</button>
+            <button type="button" role="tab" aria-selected={mode === 'up'} onClick={() => {setMode('up'); setErr('');}}>Sign up</button>
+          </div>}
+          {mode === 'up' ? <SignUp be={be} onDone={finished} onSignIn={() => setMode('in')} /> : <VStack gap={5}>
+            {done && <div className="okbox" role="status"><b>{done.school} is set up.</b> {done.paid ? 'Payment received. ' : 'Your 30-day free trial has started. '}Sign in below with {done.admin}.</div>}
             <VStack gap={1}><Heading level={2}>Sign in</Heading><Text type="supporting">Use your work email. We’ll send you a one-time code, no password needed.</Text></VStack>
             <TextInput label="Work email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@campus.in" />
             {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" isLoading={busy} onClick={() => send()} />}
             {pending && <>
-              <div className="codebox">{pending.demoCode ? <>Signing in as <b>{ROLES[pending.role]}</b>. Your sample code is <b className="code">{pending.demoCode}</b></> : 'We emailed you a 6-digit code. It lasts a few minutes.'}</div>
+              <div className="codebox">{pending.demoCode ? <>Signing in to <b>{pending.school}</b> as <b>{roleName(pending.role)}</b>. Your sample code is <b className="code">{pending.demoCode}</b></> : 'We emailed you a 6-digit code. It lasts a few minutes.'}</div>
               <TextInput label="6-digit code" value={code} onChange={setCode} inputMode="numeric" onEnter={go} hasAutoFocus placeholder="123456" />
               <Button label="Sign in" variant="primary" size="lg" width="100%" isLoading={busy} onClick={go} />
               <Button label="Send a new code" variant="ghost" onClick={() => send()} />
             </>}
             {err && <div className="errbox" role="alert">{err}</div>}
-            {be.mode === 'demo' && !pending && <div className="samples"><Text type="supporting" display="block">Try a sample account</Text>
-              <div className="chips">{be.sampleUsers().filter(u => !['parent', 'student'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}><b>{ROLES[u.role]}</b><span>{u.email}</span></button>)}</div></div>}
+            {!b && !pending && <Text type="supporting" display="block">New to {PRODUCT}? <button type="button" className="inlink btnlink" onClick={() => setMode('up')}>Set up your campus</button> in a few minutes.</Text>}
+            {be.mode === 'demo' && !pending && !done && <div className="samples"><Text type="supporting" display="block">Or look around the demo campus</Text>
+              <div className="chips">{be.sampleUsers().filter(u => ['group', 'principal', 'teacher'].includes(u.role)).map(u => <button key={u.email} type="button" className="chip" onClick={() => {setEmail(u.email); send(u.email);}}><b>{ROLES[u.role]}</b><span>{u.email}</span></button>)}</div></div>}
             <div className="rule" />
             <Button label="Verify a certificate" variant="secondary" icon={<IShield />} onClick={onVerify} />
             <Text type="supporting" display="block">Parents and students sign in on the {PRODUCT} mobile app. Trouble signing in? <a className="inlink" href={helpLink(null)}>Email {HELP_EMAIL}</a></Text>
-          </VStack>
+          </VStack>}
         </section>
       </main>
     </div>
+  );
+}
+
+const TYPES = ['School', 'College', 'University', 'Coaching institute', 'Other'];
+const WORDS = ['Class', 'Standard', 'Grade', 'Year', 'Semester', 'Batch'];
+const TYPE_DEFAULTS = {
+  'School': {word: 'Class', levels: 'LKG, UKG, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10', sections: 'A, B'},
+  'College': {word: 'Year', levels: '1, 2, 3', sections: 'A, B'},
+  'University': {word: 'Semester', levels: '1, 2, 3, 4, 5, 6, 7, 8', sections: 'A'},
+  'Coaching institute': {word: 'Batch', levels: 'Morning, Evening, Weekend', sections: 'A'},
+  'Other': {word: 'Batch', levels: '1, 2', sections: 'A'}};
+const STEPS = ['Institution', 'Your details', 'Classes', 'Modules and roles', 'Plan'];
+const split = x => x.split(',').map(y => y.trim()).filter(Boolean);
+const okEmail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.trim());
+
+// Sign up: a new campus describes itself, picks its modules, roles and plan, then signs in.
+function SignUp({be, onDone, onSignIn}) {
+  const [step, setStep] = useState(0);
+  const [f, setF] = useState({name: '', type: 'School', city: '', size: '', board: '', aname: '', email: '', phone: '', ...TYPE_DEFAULTS.School, other: '',
+    modules: MODULES.map(m => m.k), roles: ROLE_KEYS.slice(), roleNames: {}, plan: 'standard', website: ''});
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const set = (k, v) => setF(x => ({...x, [k]: v}));
+  const word = f.word === 'other' ? f.other.trim() : f.word;
+  const toggle = (k, v) => setF(x => ({...x, [k]: x[k].includes(v) ? x[k].filter(y => y !== v) : [...x[k], v]}));
+  const check = () => {
+    if (step === 0 && !f.name.trim()) return 'Enter the institution’s name.';
+    if (step === 0 && !(Number(f.size) > 0)) return 'Enter roughly how many students you have.';
+    if (step === 1 && !f.aname.trim()) return 'Enter your name.';
+    if (step === 1 && !okEmail(f.email)) return 'Enter a valid work email. You’ll sign in with it.';
+    if (step === 2 && !word) return 'Type the word your campus uses.';
+    if (step === 2 && !split(f.levels).length) return 'Add at least one ' + word.toLowerCase() + '.';
+    if (step === 3 && !f.modules.length) return 'Pick at least one module.';
+    return '';
+  };
+  const next = () => {const e = check(); setErr(e); if (!e) setStep(step + 1);};
+  const price = quote(f.size, f.plan);
+  const submit = async pay => {
+    setErr(''); setBusy(pay);
+    try {
+      const r = await be.signUp({website: f.website, plan: f.plan, pay,
+        campus: {name: f.name.trim(), type: f.type, city: f.city.trim(), size: Number(f.size), board: f.board.trim(), levelWord: word, levels: split(f.levels), sections: split(f.sections),
+          modules: f.modules, roles: f.roles, roleNames: Object.fromEntries(Object.entries(f.roleNames).filter(([, v]) => v.trim()))},
+        admin: {name: f.aname.trim(), email: f.email.trim().toLowerCase(), phone: f.phone.trim()}});
+      onDone(r);
+    } catch (x) {setErr(x.message);} finally {setBusy(false);}
+  };
+  return (
+    <VStack gap={5}>
+      <VStack gap={1}><Heading level={2}>Set up your campus</Heading><Text type="supporting">Step {step + 1} of {STEPS.length}: {STEPS[step]}. You can change all of this later in Settings.</Text></VStack>
+      <div className="stepper" aria-hidden="true">{STEPS.map((x, i) => <span key={x} className={i < step ? 'done' : i === step ? 'on' : ''} />)}</div>
+      {step === 0 && <VStack gap={4}>
+        <TextInput label="Institution name" value={f.name} onChange={v => set('name', v)} placeholder="e.g. Green Valley Public School" hasAutoFocus />
+        <Selector label="Type" value={f.type} onChange={v => setF(x => ({...x, type: v, ...TYPE_DEFAULTS[v]}))} options={TYPES} />
+        <Grid columns={{minWidth: 150}} gap={3}>
+          <TextInput label="City" value={f.city} onChange={v => set('city', v)} placeholder="Mysuru" />
+          <TextInput label="Number of students" value={f.size} onChange={v => set('size', v.replace(/\D/g, ''))} inputMode="numeric" placeholder="600" />
+        </Grid>
+        <TextInput label="Board or university (optional)" value={f.board} onChange={v => set('board', v)} placeholder="CBSE, State board, VTU…" />
+      </VStack>}
+      {step === 1 && <VStack gap={4}>
+        <TextInput label="Your name" value={f.aname} onChange={v => set('aname', v)} hasAutoFocus />
+        <TextInput label="Work email" description="You’ll be the campus admin and sign in with this" type="email" value={f.email} onChange={v => set('email', v)} autoComplete="email" placeholder="you@campus.in" />
+        <TextInput label="Phone (optional)" value={f.phone} onChange={v => set('phone', v)} inputMode="tel" placeholder="98xxxxxx10" />
+        <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={e => set('website', e.target.value)} />
+      </VStack>}
+      {step === 2 && <VStack gap={4}>
+        <Selector label={'What your ' + f.type.toLowerCase() + ' calls a level'} value={WORDS.includes(f.word) ? f.word : 'other'} onChange={v => set('word', v)} options={[...WORDS, {type: 'divider'}, {value: 'other', label: 'Something else'}]} />
+        {f.word === 'other' && <TextInput label="Your own word" value={f.other} onChange={v => set('other', v)} />}
+        <TextInput label={(word || 'Level') + ' names'} description="Separate with commas" value={f.levels} onChange={v => set('levels', v)} />
+        <TextInput label="Sections" description="Separate with commas" value={f.sections} onChange={v => set('sections', v)} />
+        <Text type="supporting">Screens will say: {word || 'Level'} {split(f.levels)[0] || ''}, section {split(f.sections)[0] || 'A'}</Text>
+      </VStack>}
+      {step === 3 && <VStack gap={4}>
+        <div><Text type="label" display="block">Modules</Text>
+          <div className="mods">{MODULES.map(m => <button key={m.k} type="button" className="mod" aria-pressed={f.modules.includes(m.k)} onClick={() => toggle('modules', m.k)}><b>{m.t}</b><small>{m.d}</small></button>)}</div></div>
+        <div><Text type="label" display="block">Roles</Text><Text type="supporting" display="block">Untick a role you don’t use, or rename it to your own word.</Text>
+          <div className="roles">{ROLE_KEYS.map(r => <div key={r} className="rolerow">
+            <label className="tick"><input type="checkbox" checked={f.roles.includes(r)} disabled={r === 'group'} onChange={() => toggle('roles', r)} /><span>{ROLES[r]}</span></label>
+            <input className="rename" aria-label={'Name for ' + ROLES[r]} placeholder={ROLES[r]} value={f.roleNames[r] || ''} disabled={!f.roles.includes(r)} onChange={e => setF(x => ({...x, roleNames: {...x.roleNames, [r]: e.target.value.slice(0, 30)}}))} />
+          </div>)}</div></div>
+      </VStack>}
+      {step === 4 && <VStack gap={4}>
+        <div className="plans">
+          {[['standard', 'Standard', 'Everything you picked, in Campora’s look'], ['campus-plus', 'Campus Plus', 'Adds white label: your name, logo and colour']].map(([k, t, d]) =>
+            <button key={k} type="button" className="plan" aria-pressed={f.plan === k} onClick={() => set('plan', k)}><b>{t}</b><small>{d}</small><em>{rs(quote(f.size, k).year)} a year</em></button>)}
+        </div>
+        <div className="bill">
+          <div><span>{price.students.toLocaleString('en-IN')} students at {rs(price.rate)} each{f.plan === 'campus-plus' ? ', plus white label' : ''}</span><b>{rs(price.year)}</b></div>
+          <div><span>One-time setup and data import</span><b>{rs(price.setup)}</b></div>
+          <div><span>GST at 18%</span><b>{rs(price.gst)}</b></div>
+          <div className="tot"><span>First year</span><b>{rs(price.total)}</b></div>
+        </div>
+        <Text type="supporting">Start free for 30 days and pay later from Settings, or pay now. {be.mode === 'demo' ? 'In this preview, payment is a sample and no money moves.' : 'Payment is handled by Razorpay: UPI, cards and net banking.'}</Text>
+        <Button label="Start 30-day free trial" variant="primary" size="lg" width="100%" isLoading={busy === 'trial'} isDisabled={!!busy} onClick={() => submit('trial')} />
+        <Button label={'Pay ' + rs(price.total) + ' now'} variant="secondary" size="lg" width="100%" isLoading={busy === 'now'} isDisabled={!!busy} onClick={() => submit('now')} />
+      </VStack>}
+      {err && <div className="errbox" role="alert">{err}</div>}
+      <HStack gap={3} vAlign="center" wrap="wrap">
+        {step > 0 && <Button label="Back" variant="ghost" onClick={() => {setErr(''); setStep(step - 1);}} isDisabled={!!busy} />}
+        {step < STEPS.length - 1 && <Button label="Continue" variant="primary" onClick={next} />}
+      </HStack>
+      <Text type="supporting" display="block">Already set up? <button type="button" className="inlink btnlink" onClick={onSignIn}>Sign in</button></Text>
+    </VStack>
   );
 }
 
@@ -541,12 +656,53 @@ function Settings({S, act, be, t}) {
         <Text type="supporting">Preview: {word || 'Level'} {split(f.levels)[0] || ''}, section {split(f.sections)[0] || ''}</Text>
         <HStack gap={3} vAlign="center" wrap="wrap"><Button label="Save settings" variant="primary" onClick={saveIt} />{msg && <Text color="secondary">{msg}</Text>}</HStack>
       </div>
+      <PlanCard S={S} />
+      <CampusSetup S={S} act={act} />
       <Branding S={S} act={act} />
       {be.mode === 'demo' && <HStack gap={3} vAlign="center" wrap="wrap">
         <Button label={sure ? 'Reset everything now' : 'Reset sample data'} variant={sure ? 'destructive' : 'ghost'} onClick={async () => {if (!sure) {setSure(true); return;} await act(b => b.reset()); setSure(false); setMsg('Sample data reset.');}} />
         {sure && <Button label="Keep my data" variant="ghost" onClick={() => setSure(false)} />}
       </HStack>}
     </VStack>
+  );
+}
+
+const nice = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+function PlanCard({S}) {
+  const sc = S.school, p = quote(sc.size || S.students.length || 1, sc.plan);
+  const line = sc.status === 'active' ? (sc.paidUntil ? 'Paid until ' + nice(sc.paidUntil) : 'Active') : sc.trialEnds ? 'Free trial until ' + nice(sc.trialEnds) : 'Free trial';
+  return (
+    <div className="band">
+      <VStack gap={1}><Heading level={3}>Your plan</Heading><Text type="supporting">{sc.plan === 'campus-plus' ? 'Campus Plus' : 'Standard'} · {line} · {rs(p.year)} a year before GST</Text></VStack>
+      {sc.status !== 'active' && <Text type="supporting">To pay for the year, or to change plan, <a className="inlink" href={helpLink(null, sc.name)}>email {HELP_EMAIL}</a>.</Text>}
+    </div>
+  );
+}
+
+// Modules and roles: what this campus uses, and its own names for each role. Changes show on every screen.
+function CampusSetup({S, act}) {
+  const sc = S.school;
+  const [mods, setMods] = useState(sc.modules || MODULES.map(m => m.k));
+  const [roles, setRoles] = useState(sc.roles || ROLE_KEYS.slice());
+  const [names, setNames] = useState(sc.roleNames || {});
+  const [msg, setMsg] = useState('');
+  const flip = (list, set, v) => set(list.includes(v) ? list.filter(x => x !== v) : [...list, v]);
+  const save = () => {
+    if (!mods.length) {setMsg('Keep at least one module.'); return;}
+    act(b => b.saveSchool({...sc, modules: mods, roles, roleNames: Object.fromEntries(Object.entries(names).filter(([, v]) => v && v.trim()))}));
+    setMsg('Saved. Menus and names now follow your choices.');
+  };
+  return (
+    <div className="band">
+      <VStack gap={1}><Heading level={3}>Modules and roles</Heading><Text type="supporting">Switch modules on or off, remove roles you don’t use, or rename them to your own words.</Text></VStack>
+      <div className="mods">{MODULES.map(m => <button key={m.k} type="button" className="mod" aria-pressed={mods.includes(m.k)} onClick={() => flip(mods, setMods, m.k)}><b>{m.t}</b><small>{m.d}</small></button>)}</div>
+      <div className="roles">{ROLE_KEYS.map(r => <div key={r} className="rolerow">
+        <label className="tick"><input type="checkbox" checked={roles.includes(r)} disabled={r === 'group'} onChange={() => flip(roles, setRoles, r)} /><span>{ROLES[r]}</span></label>
+        <input className="rename" aria-label={'Name for ' + ROLES[r]} placeholder={ROLES[r]} value={names[r] || ''} disabled={!roles.includes(r)} onChange={e => setNames({...names, [r]: e.target.value.slice(0, 30)})} />
+        {names[r] && <button type="button" className="inlink btnlink" onClick={() => {const n = {...names}; delete n[r]; setNames(n);}}>Use default</button>}
+      </div>)}</div>
+      <HStack gap={3} vAlign="center" wrap="wrap"><Button label="Save modules and roles" variant="primary" onClick={save} />{msg && <Text color="secondary">{msg}</Text>}</HStack>
+    </div>
   );
 }
 

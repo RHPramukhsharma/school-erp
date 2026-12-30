@@ -18,7 +18,7 @@ jobs:
       - name: Put the site together
         run: |
           mkdir -p _site/app _site/m
-          cp site/index.html _site/
+          rsync -a --exclude tools site/ _site/
           cp -r web/dist/. _site/app/
           cp -r mobile/dist-web/. _site/m/
           echo '{"apiUrl":"https://i6icuuqep8.execute-api.ap-south-1.amazonaws.com","clientId":"4fr2f94jlmlqttecnti8qga8tb","region":"ap-south-1"}' > _site/app/config.json

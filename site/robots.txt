@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /app/config.json
+Disallow: /m/config.json
+Sitemap: https://campora.co.in/sitemap.xml

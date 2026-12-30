@@ -151,8 +151,8 @@ function Login({be, onIn, onVerify}) {
             <TextInput label="Work email" type="email" value={email} onChange={v => {setEmail(v); setPending(null);}} onEnter={() => send()} autoComplete="email" placeholder="you@campus.in" />
             {!pending && <Button label="Send code" variant="primary" size="lg" width="100%" isLoading={busy} onClick={() => send()} />}
             {pending && <>
-              <div className="codebox">{pending.demoCode ? <>Signing in to <b>{pending.school}</b> as <b>{roleName(pending.role)}</b>. Your sample code is <b className="code">{pending.demoCode}</b></> : 'We emailed you a 6-digit code. It lasts a few minutes.'}</div>
-              <TextInput label="6-digit code" value={code} onChange={setCode} inputMode="numeric" onEnter={go} hasAutoFocus placeholder="123456" />
+              <div className="codebox">{pending.demoCode ? <>Signing in to <b>{pending.school}</b> as <b>{roleName(pending.role)}</b>. Your sample code is <b className="code">{pending.demoCode}</b></> : 'We emailed you a sign-in code. It lasts a few minutes.'}</div>
+              <TextInput label="Code from your email" value={code} onChange={setCode} inputMode="numeric" onEnter={go} hasAutoFocus placeholder="12345678" />
               <Button label="Sign in" variant="primary" size="lg" width="100%" isLoading={busy} onClick={go} />
               <Button label="Send a new code" variant="ghost" onClick={() => send()} />
             </>}

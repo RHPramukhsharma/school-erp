@@ -137,9 +137,9 @@ function SignIn({be, onIn}) {
         <TextInput accessibilityLabelledBy="em" style={s.input} value={email} onChangeText={v => {setEmail(v); setPending(null);}} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@example.com" placeholderTextColor="#9aa1c0" onSubmitEditing={() => send()} />
         {!pending && <Btn label="Send code" onPress={() => send()} busy={busy} />}
         {pending && <Rise>
-          <View style={s.codeBox}><Text style={{color: C.ink}}>{pending.demoCode ? <>Your sample code is <Text style={{fontWeight: '800', letterSpacing: 3, color: C.brand}}>{pending.demoCode}</Text></> : 'We emailed you a 6-digit code.'}</Text></View>
-          <Text style={s.label} nativeID="cd">6-digit code</Text>
-          <TextInput accessibilityLabelledBy="cd" style={s.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="123456" placeholderTextColor="#9aa1c0" onSubmitEditing={go} autoFocus />
+          <View style={s.codeBox}><Text style={{color: C.ink}}>{pending.demoCode ? <>Your sample code is <Text style={{fontWeight: '800', letterSpacing: 3, color: C.brand}}>{pending.demoCode}</Text></> : 'We emailed you a sign-in code.'}</Text></View>
+          <Text style={s.label} nativeID="cd">Code from your email</Text>
+          <TextInput accessibilityLabelledBy="cd" style={s.input} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={8} placeholder="12345678" placeholderTextColor="#9aa1c0" onSubmitEditing={go} autoFocus />
           <Btn label="Sign in" onPress={go} busy={busy} />
           <Btn label="Send a new code" kind="ghost" onPress={() => send()} />
         </Rise>}
